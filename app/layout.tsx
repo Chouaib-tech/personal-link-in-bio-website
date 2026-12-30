@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from 'next'
 import { Plus_Jakarta_Sans, Playfair_Display } from 'next/font/google'
 import { COPY, LINKS } from '@/lib/content'
 import { IMAGES, SITE_URL } from '@/lib/images'
+import { INTRO_SCRIPT } from '@/lib/intro'
 import { DEBUG_SCRIPT, THEME_INIT_SCRIPT } from '@/lib/theme'
 import './globals.css'
 
@@ -79,6 +80,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
     <html lang="fr" data-theme="dark" className={`${jakarta.variable} ${display.variable}`} suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
+        <script dangerouslySetInnerHTML={{ __html: INTRO_SCRIPT }} />
         <script dangerouslySetInnerHTML={{ __html: DEBUG_SCRIPT }} />
       </head>
       <body>

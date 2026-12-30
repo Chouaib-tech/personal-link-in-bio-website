@@ -51,6 +51,8 @@ export const COPY = {
     avatarLabel: 'Dire bonjour',
     bubbles: ["Salut ! Moi c'est Chouaib", 'Ravi de vous rencontrer', 'Choisissez une porte, juste en dessous'],
     seeDoors: 'Voir les portes',
+    skipTap: 'Touchez pour passer',
+    skipClick: 'Cliquez pour passer',
     description:
       'Ramoul Chouaib Taki Eddine, développeur Full-Stack et spécialiste cybersécurité. Je crée des applications web et mobiles et je sécurise les systèmes et les réseaux sur lesquels elles reposent. Basé en Algérie.',
   },
@@ -85,6 +87,8 @@ export const COPY = {
     avatarLabel: 'Say hi',
     bubbles: ["Hi! I'm Chouaib", 'Nice to meet you', 'Pick a door, just below'],
     seeDoors: 'See the doors',
+    skipTap: 'Tap to skip',
+    skipClick: 'Click to skip',
     description:
       'Ramoul Chouaib Taki Eddine, Full-Stack Developer and cybersecurity specialist. I build web and mobile apps, and I secure the systems and networks they run on. Based in Algeria.',
   },

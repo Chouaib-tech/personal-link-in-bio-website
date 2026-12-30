@@ -10,6 +10,7 @@ import { Gallery } from '@/components/HallArt'
 import StatusRow from '@/components/StatusRow'
 import PullLamp from '@/components/ui/pull-lamp'
 import { ABOUT_EN, ABOUT_FR, COPY, type Lang } from '@/lib/content'
+import { afterIntro } from '@/lib/intro'
 import { switchTheme } from '@/lib/switch-theme'
 import { readTheme, type Theme } from '@/lib/theme'
 
@@ -118,26 +119,30 @@ export default function Card() {
 
   // The hall title draws itself in (brass lines, then the words) the first time it scrolls into view.
   // Nothing is hidden before JS runs, when it is already on screen, or with reduced motion.
-  useEffect(() => {
-    const el = headRef.current
-    if (!el || !('IntersectionObserver' in window)) return
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
-    if (el.getBoundingClientRect().top < window.innerHeight * 0.95) return
-    el.dataset.show = 'armed'
-    const io = new IntersectionObserver(
-      (entries) => {
-        if (!entries.some((e) => e.isIntersecting)) return
-        io.disconnect()
-        el.dataset.show = 'in'
-      },
-      { rootMargin: '0px 0px -8% 0px' },
-    )
-    io.observe(el)
-    return () => {
-      io.disconnect()
-      delete el.dataset.show
-    }
-  }, [])
+  useEffect(
+    () =>
+      afterIntro(() => {
+        const el = headRef.current
+        if (!el || !('IntersectionObserver' in window)) return
+        if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
+        if (el.getBoundingClientRect().top < window.innerHeight * 0.95) return
+        el.dataset.show = 'armed'
+        const io = new IntersectionObserver(
+          (entries) => {
+            if (!entries.some((e) => e.isIntersecting)) return
+            io.disconnect()
+            el.dataset.show = 'in'
+          },
+          { rootMargin: '0px 0px -8% 0px' },
+        )
+        io.observe(el)
+        return () => {
+          io.disconnect()
+          delete el.dataset.show
+        }
+      }),
+    [],
+  )
 
   const onLangChange = (l: Lang) => {
     setLang(l)
@@ -224,11 +229,12 @@ export default function Card() {
             {fine ? c.doorsHintMouse : c.doorsHintTouch}
           </p>
         </div>
-        <div className="scene rise" style={{ '--i': 4 } as CSSProperties}>
-          <span aria-hidden className="crown" />
+        <div className="scene">
+          {/* before the crown: its light falls on the prints */}
           <span aria-hidden className="gallery">
             <Gallery className="hall-svg" />
           </span>
+          <span aria-hidden className="crown" />
           <Doors lang={lang} />
         </div>
         {/* the polished floor runs out into the page: the hall is the end of the page */}

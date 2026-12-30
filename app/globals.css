@@ -44,6 +44,7 @@
   --lattice: rgb(224 187 120 / 0.14);
   --silk: rgb(255 255 255 / 0.022);
   --desk-shadow: rgb(0 0 0 / 0.55);
+  --dusk: rgb(5 9 10 / 0.72); /* the hall before its lights come on */
 }
 :root[data-theme='light'] {
   --base: 240 231 214; /* #f0e7d6 */
@@ -83,6 +84,7 @@
   --lattice: rgb(120 82 30 / 0.2);
   --silk: rgb(120 90 40 / 0.045);
   --desk-shadow: rgb(70 48 20 / 0.3);
+  --dusk: rgb(58 42 22 / 0.5);
 }
 
 @layer base {
@@ -310,6 +312,15 @@
    Light comes from the lamp, top right: --lx = 1 (right) / -1 (left).
    Highlights face the light, shadows fall away from it.
    Only transform + opacity are ever animated.
+
+   LAYERS (why it is smooth on a phone). While a door swings, Safari gives everything painted AFTER it a layer of its own,
+   and draws it again, exactly when the handle moves. So inside .doors the order is fixed, and nothing that is part of the
+   wall may ever be painted above a leaf:
+     z <= 1  wall, frames, doorways, floor, mats: one still picture
+     z 2     .glow   light on the floor (opacity)
+     z 3     .leaf   the door: its own picture, with the handle arm as a small layer on it (transform)
+     z 4     .door-hint, z 5 .dusk (opacity)
+   .door-link, .frame and .recess must not create a stacking context (no transform, opacity, perspective, z-index).
    ============================================================ */
 :root {
   --lx: 1; /* the lamp is on the right: highlights face right, shadows fall left */
@@ -320,10 +331,11 @@
   --wood: hsl(var(--wh) var(--ws) var(--wl));
   --wood-hi: hsl(var(--wh) var(--ws) calc(var(--wl) + 9%));
   --wood-lo: hsl(var(--wh) var(--ws) calc(var(--wl) - 10%));
-  /* procedural grain, three seeds: static background images, never animated */
-  --grain-a: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='260' height='520'><filter id='g'><feTurbulence type='fractalNoise' baseFrequency='.3 .011' numOctaves='3' seed='3' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 .08  0 0 0 0 .04  0 0 0 0 .012  1.6 0 0 0 -.6'/></filter><rect width='100%' height='100%' filter='url(%23g)'/></svg>");
-  --grain-b: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='260' height='520'><filter id='g'><feTurbulence type='fractalNoise' baseFrequency='.27 .013' numOctaves='3' seed='11' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 .08  0 0 0 0 .04  0 0 0 0 .012  1.6 0 0 0 -.6'/></filter><rect width='100%' height='100%' filter='url(%23g)'/></svg>");
-  --grain-c: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='260' height='520'><filter id='g'><feTurbulence type='fractalNoise' baseFrequency='.34 .009' numOctaves='3' seed='27' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 .08  0 0 0 0 .04  0 0 0 0 .012  1.6 0 0 0 -.6'/></filter><rect width='100%' height='100%' filter='url(%23g)'/></svg>");
+  /* wood grain, three different pieces, as small pictures. They used to be calculated in the page (feTurbulence fractalNoise,
+     3 octaves, frequency .3 .011 / .27 .013 / .34 .009, seeds 3 / 11 / 27): that alone kept Safari busy for over a second */
+  --grain-a: url('/images/tex/grain-a.webp');
+  --grain-b: url('/images/tex/grain-b.webp');
+  --grain-c: url('/images/tex/grain-c.webp');
 }
 .scene {
   --lx: 1;
@@ -370,18 +382,13 @@
   background-color: var(--wall);
   /* silk wall covering: very fine vertical stripes above the wainscot */
   background-image: repeating-linear-gradient(90deg, var(--silk) 0 2px, transparent 2px 15px);
-  /* keeps the raster scale fixed for the whole push AND the zoom-out (no re-raster at x14) */
-  will-change: transform;
-  transition:
-    background-color 0.65s ease,
-    transform 0.5s ease-out;
+  will-change: transform; /* the camera walk (Doors.tsx) starts from a ready-made picture */
+  transition: background-color 0.65s ease;
 }
-/* ENTER: camera push toward the clicked doorway (origin / translate set from JS) */
+/* ENTER: the camera walks through the clicked doorway (where to: camera() in Doors.tsx) */
 .scene[data-push='true'] {
   z-index: 50;
-  will-change: transform;
-  transform: translate(var(--tx), var(--ty)) scale(var(--s));
-  transition: transform 0.7s cubic-bezier(0.55, 0, 0.8, 0.4) 0.25s;
+  transition: transform 0.7s cubic-bezier(0.5, 0.02, 0.5, 0.82) 0.25s;
 }
 /* fine plaster / slate grain */
 .scene::before {
@@ -391,7 +398,7 @@
   border-radius: inherit;
   pointer-events: none;
   opacity: var(--noise);
-  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='220' height='220'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/><feColorMatrix type='saturate' values='0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
+  background: url('/images/tex/noise.webp') 0 0 / 220px 220px;
 }
 /* lamp light from the top right + soft vignette */
 .scene::after {
@@ -404,10 +411,6 @@
     radial-gradient(70% 85% at 100% 0%, var(--wall-light), transparent 68%),
     radial-gradient(120% 110% at 50% 45%, transparent 55%, var(--vignette) 100%);
 }
-.scene[data-push='true'] .doors {
-  pointer-events: none;
-}
-
 .doors {
   position: relative;
   z-index: 2;
@@ -445,16 +448,6 @@
 .door-slot[data-sm-end] {
   --er: calc(var(--ext) + var(--shift));
 }
-/* other doors dim while one is entered */
-.doors[data-busy='true'] .door-slot:not([data-entering='true']) > .door-link,
-.doors[data-busy='true'] .door-slot:not([data-entering='true']) > .reflect,
-.doors[data-busy='true'] .door-slot:not([data-entering='true']) > .mat,
-.doors[data-busy='true'] .door-slot:not([data-entering='true']) > .brand-strip,
-.doors[data-busy='true'] .door-slot:not([data-entering='true']) > .contact {
-  opacity: 0.35;
-  transition: opacity 0.25s ease-out;
-}
-
 /* Each row owns its skirting board + floor: they hang off the first door of the row
    and span the whole wall. */
 .door-slot[data-sm-start]::before,
@@ -587,8 +580,8 @@
   background: linear-gradient(180deg, var(--wood-hi), transparent 85%);
   clip-path: polygon(0 0, 100% 0, 95% 100%, 5% 100%);
 }
-/* warm light spilling through an open door onto the floor */
-.spill {
+/* the light an open door throws on the floor, and its brand strip at full strength: one ready-made layer per door */
+.glow {
   position: absolute;
   z-index: 2;
   left: -18%;
@@ -597,13 +590,38 @@
   height: calc(var(--fh) * 0.92);
   pointer-events: none;
   opacity: 0;
-  transition: opacity 0.5s ease-out;
+  transition: opacity 0.4s ease-out;
   will-change: opacity;
+}
+.glow::before {
+  content: '';
+  position: absolute;
+  inset: 0;
   background: linear-gradient(180deg, rgb(255 206 132 / var(--spill)), rgb(255 190 110 / 0.14) 68%, transparent);
   clip-path: polygon(13.2% 0, 86.8% 0, 100% 100%, 0 100%);
 }
-.door-slot[data-open='true'] .spill {
+.glow::after {
+  content: '';
+  position: absolute;
+  left: 19.85%;
+  right: 19.85%;
+  top: 1px;
+  height: 3px;
+  border-radius: 3px;
+  background: linear-gradient(90deg, transparent, var(--bc) 14%, var(--bc2, var(--bc)) 86%, transparent);
+}
+.glow i {
+  position: absolute;
+  left: 15%;
+  right: 15%;
+  top: 4px;
+  height: calc(var(--fh) * 0.6);
+  background: radial-gradient(ellipse 50% 100% at 50% 0%, var(--bc), transparent 72%);
+  opacity: 0.45;
+}
+.door-slot[data-open='true'] .glow {
   opacity: 1;
+  transition: opacity 0.55s ease-out 0.16s;
 }
 
 /* architrave: stepped profile with bevels, a threshold, light from the top right */
@@ -645,24 +663,24 @@
     inset 0 1px 0 rgb(255 255 255 / 0.5),
     0 1px 0 rgb(0 0 0 / 0.4);
 }
-/* the opening the leaf hangs in */
+/* the opening the leaf hangs in. Everything inside it stands still, always there behind the closed leaf */
 .recess {
   display: block;
   position: relative;
   width: 100%;
   height: 100%;
-  perspective: 1200px;
-  perspective-origin: 50% 70%;
   background: #05080a;
   box-shadow: 0 0 0 1px rgb(0 0 0 / 0.55);
 }
-/* shadow where the leaf sits in the frame (static overlay above the leaf) */
-.recess::after {
+/* the shadow of the lintel and of the frame: once in the opening, once on the leaf that closes it */
+.recess::before,
+.leaf-face::after {
   content: '';
   position: absolute;
   inset: 0;
-  z-index: 3;
+  z-index: 1;
   pointer-events: none;
+  background: linear-gradient(180deg, rgb(0 0 0 / 0.5), rgb(0 0 0 / 0.16) 7%, transparent 16%);
   box-shadow:
     inset calc(var(--lx) * -7px) 7px 8px -2px rgb(0 0 0 / 0.55),
     inset calc(var(--lx) * 1.5px) 0 3px rgb(0 0 0 / 0.35);
@@ -671,7 +689,7 @@
 /* what is behind the door: depth + warm light + brand */
 .doorway {
   position: absolute;
-  inset: 0;
+  inset: 1px; /* never shows as a bright hairline around the closed leaf */
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -681,8 +699,6 @@
   background:
     radial-gradient(ellipse 70% 42% at 50% 44%, rgb(255 196 110 / 0.34), rgb(255 168 76 / 0.09) 52%, transparent 75%),
     radial-gradient(ellipse at 50% 100%, #1a1209, #050607 70%);
-  transform-origin: 50% 50%;
-  will-change: transform;
 }
 .doorway::before {
   content: '';
@@ -698,7 +714,7 @@
 .doorway > * {
   position: relative; /* above the glow */
 }
-/* real preview inside the open doorway. .doorway-pic (picture + shade) is a ready-made layer: nothing to draw on the tap */
+/* real preview inside the doorway */
 .doorway[data-img] {
   justify-content: flex-end;
   gap: 0.2rem;
@@ -710,12 +726,6 @@
 .doorway > .doorway-pic {
   position: absolute;
   inset: 0;
-  opacity: 0;
-  transition: opacity 0.5s ease-out;
-  will-change: opacity;
-}
-.door-slot[data-open='true'] .doorway-pic {
-  opacity: 1;
 }
 .doorway-img {
   position: absolute;
@@ -736,28 +746,20 @@
 /* Brand icon + label: a small dark tag in the open doorway.
    It stays centred on the door as far as possible, but never touches the open leaf: the grid has a left spacer of at
    least --lg (the part of the doorway the leaf covers, plus a small gap), so the tag moves right only as much as needed
-   (almost not at all on desktop, a little on small phones). Still drawn in front of the leaf as a safety net, and
-   faded in as the door opens. */
+   (almost not at all on desktop, a little on small phones). It hangs inside: the leaf uncovers it as it swings. */
 .doorway-tag {
   --lg: 29%;
   --fs: clamp(7.6px, 2.15vw, 9.4px);
   --ls: 0.03em;
   --px: clamp(3px, 1vw, 5px);
   position: absolute;
-  z-index: 2;
+  z-index: 1;
   left: 0;
   right: 0;
   bottom: 9%;
   display: grid;
   grid-template-columns: minmax(var(--lg), 1fr) auto minmax(3%, 1fr);
   pointer-events: none;
-  opacity: 0;
-  transition: opacity 0.3s ease-out;
-  will-change: opacity;
-}
-.door-slot[data-open='true'] .doorway-tag {
-  opacity: 1;
-  transition-delay: 0.18s;
 }
 .doorway-chip {
   grid-column: 2;
@@ -796,7 +798,7 @@
 }
 @media (min-width: 640px) and (max-width: 1023px) {
   .doorway-tag {
-    --lg: 26%;
+    --lg: 29%;
     --fs: 11.2px;
     --ls: 0.12em;
     --px: 14px;
@@ -804,26 +806,31 @@
 }
 @media (min-width: 1024px) {
   .doorway-tag {
-    --lg: 27%;
+    --lg: 29%;
     --fs: clamp(8.4px, 0.78vw, 11.2px);
     --ls: 0.1em;
     --px: clamp(7px, 0.75vw, 12px);
   }
 }
 
-/* WALNUT LEAF: procedural grain (static image), vertical shading, raised panels */
+/* WALNUT LEAF: grain, vertical shading, raised panels.
+   Hinged on its left edge and seen from 50% 70% of the door: the same picture as a perspective set on the frame, but the
+   frame stays part of the wall. --a = how far it is open. A real door: the handle goes down first, then the leaf starts
+   gently, swings, and slows down on its own. */
 .leaf {
+  --a: 0deg;
   position: absolute;
   inset: 0;
-  transform-origin: left center;
-  transform-style: preserve-3d;
-  transition: transform 0.55s ease-out;
+  z-index: 3;
+  transform-origin: 50% 70%;
+  transform: perspective(1200px) translateX(-50%) rotateY(var(--a)) translateX(50%);
+  transition: transform 0.5s cubic-bezier(0.45, 0, 0.3, 1);
   will-change: transform;
 }
 .leaf-face {
   position: absolute;
   inset: 0;
-  backface-visibility: hidden;
+  z-index: 0;
   background-color: var(--wood);
   background-image:
     var(--grain, var(--grain-a)),
@@ -891,44 +898,64 @@
 .leaf-shade {
   position: absolute;
   inset: 0;
+  z-index: 3;
   background: #000;
   opacity: 0;
-  transition: opacity 0.55s ease-out;
+  transition: opacity 0.5s cubic-bezier(0.45, 0, 0.3, 1);
   will-change: opacity;
   pointer-events: none;
 }
-/* visible door thickness on the free edge: darker walnut */
+/* the thickness of the door on its free edge, with the brass plate of the lock: a strip that widens as the leaf turns. Its
+   timings are the leaf's, bent to follow the angle (width = tan(angle)); a real 3D side does not show in every Safari */
 .leaf-edge {
   position: absolute;
+  z-index: 1;
   top: 0;
   bottom: 0;
-  right: -3px;
-  width: 6px;
-  transform: rotateY(90deg);
-  background: hsl(var(--wh) calc(var(--ws) + var(--ds)) calc(var(--wl) + var(--dl) - 14%));
-  box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.4);
+  left: 100%;
+  width: 26.8%;
+  transform-origin: 0 50%;
+  transform: scaleX(0.001);
+  transition: transform 0.5s cubic-bezier(0.33, 0.25, 0.03, 1);
+  will-change: transform;
+  background:
+    linear-gradient(90deg, #7a5522, #e6c27c 45%, #a97a3a) 50% 57.6% / 44% 9% no-repeat,
+    linear-gradient(90deg, rgb(0 0 0 / 0.42), transparent 34%, rgb(255 214 160 / 0.16)),
+    linear-gradient(180deg, rgb(0 0 0 / 0.3), transparent 12%, transparent 60%, rgb(0 0 0 / 0.35)),
+    hsl(var(--wh) calc(var(--ws) + var(--ds)) calc(var(--wl) + var(--dl) - 10%));
 }
 .door-slot[data-open='true'] .leaf {
-  transform: rotateY(-75deg);
+  --a: -79deg;
+  transition: transform 0.68s cubic-bezier(0.38, 0.04, 0.2, 1) 0.09s;
 }
 .door-slot[data-open='true'] .leaf-shade {
   opacity: 0.5;
+  transition: opacity 0.68s cubic-bezier(0.38, 0.04, 0.2, 1) 0.09s;
+}
+.door-slot[data-open='true'] .leaf-edge {
+  transform: scaleX(1);
+  transition: transform 0.68s cubic-bezier(0.53, 0, 0.7, 1) 0.09s;
 }
 
 /* the greeting: the first row opens a crack and closes again, once (Doors.tsx sets data-hello) */
-.door-slot[data-hello]:not([data-open='true']) .leaf {
+.door-slot[data-hello]:not([data-open='true']) .leaf,
+.door-slot[data-hello]:not([data-open='true']) .leaf-edge {
   transition: transform 0.65s cubic-bezier(0.4, 0, 0.3, 1);
 }
-.door-slot[data-hello]:not([data-open='true']) .spill {
+.door-slot[data-hello]:not([data-open='true']) .glow {
   transition: opacity 0.65s ease-in-out;
 }
 .door-slot[data-hello='in']:not([data-open='true']) .leaf {
-  transform: rotateY(-22deg);
+  --a: -22deg;
 }
-.door-slot[data-hello='in']:not([data-open='true']) .spill {
+.door-slot[data-hello='in']:not([data-open='true']) .leaf-edge {
+  transform: scaleX(0.079);
+}
+.door-slot[data-hello='in']:not([data-open='true']) .glow {
   opacity: 0.55;
 }
-.door-slot[data-hello='out']:not([data-open='true']) .leaf {
+.door-slot[data-hello='out']:not([data-open='true']) .leaf,
+.door-slot[data-hello='out']:not([data-open='true']) .leaf-edge {
   transition-duration: 0.9s;
 }
 
@@ -960,19 +987,41 @@
     inset -1px -1px 0 rgb(0 0 0 / 0.35),
     calc(var(--lx) * -1px) 2px 2px rgb(0 0 0 / 0.5);
 }
-/* lever on the right at lock-rail height (shadows are baked into the SVG) */
+/* lever on the right at lock-rail height (shadows are baked into the SVG). The round base is part of the door; only the arm
+   moves. Two turns that share one centre: .lever-press pushes it down, .lever-arm lets it come back up while the door swings.
+   Plain transitions, so it is right whatever moment the door is closed again. */
 .lever {
   position: absolute;
   right: 2.6%;
   top: 57%;
   width: 28%;
-  transform: translateY(-50%);
+  margin-top: -7.64%; /* half its own height (28% x 24 / 44 / 2): no transform here, see LAYERS */
 }
 .lever svg {
   display: block;
   width: 100%;
   height: auto;
   overflow: visible;
+}
+.lever-press,
+.lever-arm {
+  position: absolute;
+  inset: 0;
+  transform-origin: 77.27% 50%; /* the middle of the round base */
+  transform: rotate(0deg);
+  transition: transform 0.22s ease-out;
+  will-change: transform;
+}
+.lever-press {
+  z-index: 2;
+}
+.door-slot[data-open='true'] .lever-press {
+  transform: rotate(-34deg);
+  transition: transform 0.15s cubic-bezier(0.3, 0.6, 0.4, 1);
+}
+.door-slot[data-open='true'] .lever-arm {
+  transform: rotate(34deg);
+  transition: transform 0.36s cubic-bezier(0.4, 1.35, 0.55, 1) 0.36s;
 }
 .keyhole {
   position: absolute;
@@ -986,7 +1035,7 @@
 
 .door-hint {
   position: absolute;
-  z-index: 3;
+  z-index: 4;
   left: 50%;
   top: calc(100% + 0.6rem);
   transform: translateX(-50%);
@@ -1002,7 +1051,8 @@
     0 0 0 1px rgb(224 187 120 / 0.5),
     0 4px 10px -2px rgb(0 0 0 / 0.5);
   opacity: 0;
-  transition: opacity 0.25s ease 0.2s; /* after the door has started to move */
+  will-change: opacity;
+  transition: opacity 0.2s ease;
   pointer-events: none;
 }
 /* phone: keep the hint of the first / last column inside the wall */
@@ -1019,6 +1069,7 @@
 }
 .door-slot[data-open='true'] .door-hint {
   opacity: 1;
+  transition: opacity 0.3s ease 0.45s; /* once the door is nearly open */
 }
 
 
@@ -1073,7 +1124,7 @@
   --dl: -1.2%;
 }
 
-/* brand light: a thin strip on the floor under each door, faint at rest, brighter when the door is open */
+/* brand light: a thin strip on the floor under each door, faint at rest (.glow brings it to full strength) */
 .brand-strip {
   position: absolute;
   z-index: 1;
@@ -1085,8 +1136,6 @@
   pointer-events: none;
   background: linear-gradient(90deg, transparent, var(--bc) 14%, var(--bc2, var(--bc)) 86%, transparent);
   opacity: 0.5;
-  transition: opacity 0.4s ease-out;
-  will-change: opacity;
 }
 .brand-strip::after {
   content: '';
@@ -1097,14 +1146,6 @@
   height: calc(var(--fh) * 0.6);
   background: radial-gradient(ellipse 50% 100% at 50% 0%, var(--bc), transparent 72%);
   opacity: 0.2;
-  transition: opacity 0.4s ease-out;
-  will-change: opacity;
-}
-.door-slot[data-open='true'] .brand-strip {
-  opacity: 1;
-}
-.door-slot[data-open='true'] .brand-strip::after {
-  opacity: 0.5;
 }
 
 /* a doormat in front of each door */
@@ -1181,72 +1222,6 @@
   .plate::before {
     display: none;
   }
-}
-
-/* the lever dips when the door is touched / hovered / focused, and the brass catches a moving highlight.
-   The lever is a layer of its own (will-change): turning it never redraws the door, which used to make it stutter on phones. */
-.lever {
-  transform-origin: 77% 50%;
-  transition: transform 0.28s cubic-bezier(0.3, 1.4, 0.5, 1);
-  will-change: transform;
-}
-.door-slot[data-open='true'] .lever {
-  transform: translateY(-50%) rotate(-8deg);
-}
-/* the highlight slides inside a window the size of the brass arm */
-.lever-shine {
-  position: absolute;
-  left: 7%;
-  top: 34%;
-  width: 66%;
-  height: 32%;
-  overflow: hidden;
-  border-radius: 3px 0 0 3px;
-}
-.lever-shine::after {
-  content: '';
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  left: 0;
-  width: 46%;
-  background: linear-gradient(90deg, transparent, rgb(255 255 255 / 0.95), transparent);
-  transform: translateX(-105%);
-  will-change: transform;
-}
-.door-slot[data-open='true'] .lever-shine::after {
-  animation: lever-shine 0.9s ease-out 0.12s 1 both;
-}
-@keyframes lever-shine {
-  from {
-    transform: translateX(-105%);
-  }
-  to {
-    transform: translateX(225%);
-  }
-}
-/* finger: the handle answers as soon as it is pressed, then the door swings with a softer start, no bounce on the lever */
-@media (hover: none) {
-  .lever {
-    transition: transform 0.32s cubic-bezier(0.25, 0.6, 0.3, 1);
-  }
-  .door-link:active .lever {
-    transform: translateY(-50%) rotate(-8deg);
-    transition-duration: 0.14s;
-  }
-  .leaf {
-    transition: transform 0.62s cubic-bezier(0.3, 0.12, 0.2, 1);
-  }
-}
-
-/* the door sits in a recess: a soft shadow falls from the lintel (static overlay above the leaf) */
-.recess::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  z-index: 3;
-  pointer-events: none;
-  background: linear-gradient(180deg, rgb(0 0 0 / 0.5), rgb(0 0 0 / 0.16) 7%, transparent 16%);
 }
 
 /* hall lights: a recessed downlight above every door (phone + desktop) and wall sconces between doors (desktop) */
@@ -1354,7 +1329,7 @@
 /* crown moulding with a row of dentils along the top of the hall; the cove light behind it washes the wall below */
 .crown {
   position: absolute;
-  z-index: 3;
+  z-index: 1; /* under .doors: see LAYERS */
   left: 0;
   right: 0;
   top: 0;
@@ -1394,8 +1369,6 @@
 }
 /* below the last carpet the polished floor runs out into the page */
 .hall-end {
-  position: relative;
-  z-index: 1;
   height: 40px;
   margin-top: -1px; /* no hairline between the two on fractional pixels */
   background: linear-gradient(180deg, var(--hall-end), rgb(var(--base)));
@@ -1463,69 +1436,54 @@
   }
 }
 
-/* doors fade up with a small stagger the first time the hall scrolls into view (JS sets data-reveal) */
-.doors[data-reveal] .door-link {
-  transition:
-    opacity 0.7s ease-out calc(var(--gi) * 60ms),
-    transform 0.7s cubic-bezier(0.22, 1, 0.36, 1) calc(var(--gi) * 60ms);
+/* as you arrive, the hall lights come on row after row, with the small flicker of a real bulb (JS sets data-reveal).
+   One dark veil per row fades away: nothing in the hall itself is redrawn */
+.dusk {
+  display: none;
+  position: absolute;
+  z-index: 5;
+  left: calc(-1 * (var(--shift) + var(--ext)));
+  width: max(var(--rw), 100vw);
+  top: calc(-1 * var(--G));
+  bottom: calc(-1 * var(--fh));
+  pointer-events: none;
+  background: var(--dusk);
+  will-change: opacity;
 }
-.doors[data-reveal] .reflect,
-.doors[data-reveal] .contact,
-.doors[data-reveal] .mat,
-.doors[data-reveal] .brand-strip,
-.doors[data-reveal] .console-end {
-  transition: opacity 0.7s ease-out calc(var(--gi) * 60ms);
+.door-slot[data-first] > .dusk {
+  top: calc(-1 * var(--pt)); /* the first row also has the crown and the gallery */
 }
-.doors[data-reveal='armed'] .door-link {
-  opacity: 0;
-  transform: translateY(16px);
+.doors[data-reveal] .door-slot[data-sm-start] > .dusk {
+  display: block;
 }
-.doors[data-reveal='armed'] .reflect,
-.doors[data-reveal='armed'] .contact,
-.doors[data-reveal='armed'] .mat,
-.doors[data-reveal='armed'] .brand-strip,
-.doors[data-reveal='armed'] .console-end {
-  opacity: 0;
+.doors[data-reveal='in'] .dusk {
+  animation: dusk-off 1s ease-out calc(var(--gi) * 75ms + 80ms) both;
 }
-
-/* as you arrive, the hall lights come on one after the other, with the small flicker of a real bulb */
-.doors[data-reveal='armed'] .spot::after,
-.doors[data-reveal='armed'] .sconce::before {
-  opacity: 0;
-}
-.doors[data-reveal='armed'] .spot::before,
-.doors[data-reveal='armed'] .sconce::after {
-  opacity: 0.3;
-}
-.doors[data-reveal='in'] .spot::before,
-.doors[data-reveal='in'] .spot::after,
-.doors[data-reveal='in'] .sconce::before,
-.doors[data-reveal='in'] .sconce::after {
-  animation: light-on 0.7s ease-out calc(var(--gi) * 100ms + 200ms) backwards;
-}
-@keyframes light-on {
+@keyframes dusk-off {
   0% {
+    opacity: 1;
+  }
+  16% {
+    opacity: 0.35;
+  }
+  27% {
+    opacity: 0.86;
+  }
+  100% {
     opacity: 0;
-  }
-  24% {
-    opacity: 0.7;
-  }
-  38% {
-    opacity: 0.18;
   }
 }
 
 /* the clicked door finishes opening quickly */
 .door-slot[data-entering='true'] .leaf,
-.door-slot[data-entering='true'] .leaf-shade {
-  transition-duration: 0.25s;
+.door-slot[data-entering='true'] .leaf-shade,
+.door-slot[data-entering='true'] .leaf-edge {
+  transition-duration: 0.3s;
+  transition-delay: 0s;
 }
-/* small text and thin details are what shimmer when the picture is magnified: fade them out as the camera pushes in */
-.door-slot[data-entering='true'] .doorway-tag,
 .door-slot[data-entering='true'] .door-hint {
   opacity: 0;
   transition: opacity 0.2s ease-out;
-  transition-delay: 0s;
 }
 /* phone: a tap on a door is a tap (no double-tap zoom wait, no text selection or callout flicker) */
 .door-link {
@@ -1538,8 +1496,8 @@
 .flood {
   position: fixed;
   inset: 0;
-  z-index: 70;
-  pointer-events: none;
+  z-index: 70; /* also catches every tap while the camera walks (pointer-events: none on the hall would restyle all of it) */
+  touch-action: none;
   background:
     radial-gradient(ellipse 40% 34% at 50% 50%, rgb(255 190 110 / 0.1), transparent 70%),
     #05090b;
@@ -1548,6 +1506,18 @@
 .flood[data-reduced] {
   animation-duration: 0.15s;
   animation-delay: 0s;
+}
+.flood[data-out] {
+  pointer-events: none;
+  animation: flood-out 0.5s ease-in-out 0.1s both;
+}
+@keyframes flood-out {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
 }
 @keyframes flood-in {
   from {
@@ -1643,6 +1613,12 @@
   .door-slot[data-lg-start] > .wainscot {
     display: block;
   }
+  .doors[data-reveal] .door-slot[data-sm-start]:not([data-lg-start]) > .dusk {
+    display: none;
+  }
+  .doors[data-reveal] .door-slot[data-lg-start] > .dusk {
+    display: block;
+  }
   .panel::before,
   .wpanel::before {
     inset: 6px;
@@ -1664,34 +1640,26 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .leaf {
+  .door-slot .leaf {
     transition: opacity 0.15s ease;
   }
   .door-slot[data-open='true'] .leaf {
-    transform: none;
+    --a: 0deg;
     opacity: 0;
+    transition: opacity 0.15s ease;
   }
   .leaf-shade,
-  .spill,
-  .doorway > .doorway-pic,
-  .lever,
-  .doorway-tag,
-  .brand-strip,
-  .brand-strip::after {
-    transition: none;
+  .glow,
+  .door-hint {
+    transition: none !important;
   }
-  .door-slot[data-open='true'] .lever-shine::after {
-    animation: none;
+  .leaf-edge {
+    display: none;
   }
-  .doors[data-reveal] .door-link,
-  .doors[data-reveal] .reflect,
-  .doors[data-reveal] .contact,
-  .doors[data-reveal] .mat,
-  .doors[data-reveal] .brand-strip,
-  .doors[data-reveal] .console-end {
-    opacity: 1;
-    transform: none;
-    transition: none;
+  .lever-press,
+  .lever-arm {
+    transform: none !important;
+    transition: none !important;
   }
   html {
     scroll-behavior: auto;
@@ -1709,6 +1677,7 @@
 .hero {
   --fh: 56px; /* floor height */
   overflow-x: clip; /* the lamp's halo is wider than its column */
+  isolation: isolate; /* its z-indexes stay in the room, so nothing of it is painted above the doors (see LAYERS) */
 }
 /* the room rests (stars, dust, steam...) while the visitor is down at the doors, and during the 0.9s theme fade:
    the phone keeps all its power for what is moving */
@@ -1743,7 +1712,7 @@
   inset: 0;
   pointer-events: none;
   opacity: var(--noise);
-  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='220' height='220'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/><feColorMatrix type='saturate' values='0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
+  background: url('/images/tex/noise.webp') 0 0 / 220px 220px;
 }
 /* lamp light from the top right + vignette; warmer and wider when the lamp is on */
 .room-bg::after {
@@ -2013,10 +1982,10 @@
 :root[data-theme='dark']:not([data-switched]) .lamp-halo,
 :root[data-theme='dark']:not([data-switched]) .desk-glow,
 :root[data-theme='dark']:not([data-switched]) .decor-warm {
-  animation: lamp-on 0.85s ease-out 0.12s backwards;
+  animation: lamp-on 0.85s ease-out calc(0.12s + var(--late-lamp, 0s)) backwards;
 }
 :root[data-theme='dark']:not([data-switched]) .avatar-cone {
-  animation: lamp-on-soft 0.85s ease-out 0.12s backwards;
+  animation: lamp-on-soft 0.85s ease-out calc(0.12s + var(--late-lamp, 0s)) backwards;
 }
 @keyframes lamp-on {
   0% {
@@ -2705,7 +2674,226 @@ html {
 .rise {
   /* backwards only: no lingering stacking context once finished */
   animation: rise 0.7s cubic-bezier(0.22, 1, 0.36, 1) backwards;
-  animation-delay: calc(var(--i, 0) * 60ms + 60ms);
+  animation-delay: calc(var(--i, 0) * 60ms + 60ms + var(--late, 0s));
+}
+
+/* ============================================================
+   INTRO: his name, empty, fills up from left to right, then the curtain lifts (the same opening as on his portfolio).
+   lib/intro.ts sets <html data-intro>; without it (no JavaScript, reduced motion, back button) none of this shows.
+   Only transform and opacity move, so it stays smooth while the page starts up underneath.
+   ============================================================ */
+.intro {
+  display: none;
+}
+:root[data-intro] {
+  overflow: hidden;
+  scrollbar-gutter: stable; /* computers: the page does not jump sideways when its scrollbar comes back */
+}
+:root[data-intro] .intro {
+  --fs: clamp(64px, min(20.4vw, 27vh), 224px);
+  position: fixed;
+  z-index: 9999;
+  inset: 0;
+  display: block;
+  color: rgb(var(--ink));
+  background: rgb(var(--base));
+  cursor: pointer;
+  touch-action: none;
+  -webkit-user-select: none;
+  user-select: none;
+  will-change: transform;
+  transition: transform 0.8s cubic-bezier(0.76, 0, 0.24, 1) 0.08s;
+}
+/* the curtain hangs lower than the screen (phone toolbars never uncover the page) and ends in a brass bar with its shadow */
+.intro::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: calc(100% - 1px);
+  height: 150px;
+  background:
+    linear-gradient(180deg, rgb(0 0 0 / 0.42), rgb(0 0 0 / 0.14) 45%, transparent) 0 100% / 100% 30px no-repeat,
+    linear-gradient(180deg, #f6e3b0, #cfa259 50%, #7d5b22) 0 116px / 100% 4px no-repeat,
+    linear-gradient(180deg, transparent 50%, rgb(0 0 0 / 0.2)) 0 0 / 100% 116px no-repeat,
+    linear-gradient(rgb(var(--base)), rgb(var(--base))) 0 0 / 100% 116px no-repeat;
+}
+.intro-label,
+.intro-skip {
+  position: absolute;
+  left: clamp(23px, 6vw, 96px);
+  margin: 0;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1.4;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: rgb(var(--muted));
+  animation: intro-fade 0.5s ease 0.1s both;
+}
+.intro-label {
+  top: calc(28px + env(safe-area-inset-top));
+}
+.intro-skip {
+  bottom: calc(28px + env(safe-area-inset-bottom));
+}
+.intro-skip b {
+  font-weight: inherit;
+}
+/* the visitor's language, and the right word for a finger or a mouse */
+:root:not([data-lang='en']) .intro [lang='en'],
+:root[data-lang='en'] .intro [lang='fr'] {
+  display: none;
+}
+@media (hover: none) {
+  .intro-skip b + b {
+    display: none;
+  }
+}
+@media (hover: hover) {
+  .intro-skip b:first-child {
+    display: none;
+  }
+}
+.intro-names {
+  position: absolute;
+  left: clamp(23px, 6vw, 96px);
+  right: clamp(23px, 6vw, 96px);
+  top: 50%;
+  transform: translateY(-58%);
+}
+.intro-row {
+  position: relative;
+  display: block;
+  width: -moz-fit-content;
+  width: fit-content;
+}
+.intro-b {
+  --fs-b: calc(var(--fs) * 0.745);
+  margin-top: calc(var(--fs) * 0.1);
+  color: rgb(var(--brass-text));
+}
+.intro-b svg {
+  --fs: var(--fs-b);
+}
+/* the empty letters (fill and stroke are set here, never on the shapes: Safari would copy them along with <use>) */
+.intro-row svg {
+  display: block;
+  height: auto;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.3px;
+}
+/* the full ones */
+.intro-row .intro-fill svg {
+  fill: currentColor;
+}
+.intro-wipe {
+  display: block;
+  overflow: hidden;
+  animation: intro-from-left 0.75s cubic-bezier(0.65, 0, 0.35, 1) 0.1s both;
+}
+.intro-wipe > span {
+  display: block;
+  animation: intro-from-right 0.75s cubic-bezier(0.65, 0, 0.35, 1) 0.1s both;
+}
+.intro-fill {
+  position: absolute;
+  inset: 0;
+}
+.intro-fill,
+.intro-fill > span {
+  animation-duration: 0.95s;
+  animation-timing-function: cubic-bezier(0.72, 0, 0.26, 1);
+  animation-delay: 0.85s;
+}
+.intro-b .intro-wipe,
+.intro-b .intro-wipe > span {
+  animation-delay: 0.24s;
+}
+.intro-b .intro-fill,
+.intro-b .intro-fill > span {
+  animation-delay: 1.02s;
+}
+.intro-rule {
+  position: relative;
+  display: block;
+  height: 2px;
+  margin-top: clamp(22px, 3vw, 40px);
+}
+.intro-rule::before,
+.intro-rule i {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: rgb(var(--ink) / 0.13);
+}
+.intro-rule i {
+  background: rgb(var(--brass-text));
+  transform-origin: 0 50%;
+  animation: intro-line 2s cubic-bezier(0.45, 0, 0.2, 1) 0.1s both;
+}
+:root[data-intro='wait'] .intro *,
+:root[data-intro='wait'] .intro *::after {
+  animation-play-state: paused;
+}
+@keyframes intro-fade {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes intro-from-left {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(0);
+  }
+}
+@keyframes intro-from-right {
+  from {
+    transform: translateX(100%);
+  }
+  to {
+    transform: translateX(0);
+  }
+}
+@keyframes intro-line {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+/* leaving: the name lifts a little faster than the curtain */
+:root[data-intro='leave'] .intro,
+:root[data-intro='quick'] .intro {
+  transform: translateY(calc(-100% - 175px));
+}
+:root[data-intro='quick'] .intro {
+  transition: transform 0.32s cubic-bezier(0.5, 0, 0.75, 0);
+}
+:root[data-intro='leave'] .intro-names {
+  transition:
+    transform 0.6s cubic-bezier(0.76, 0, 0.24, 1),
+    opacity 0.5s ease-in 0.06s;
+  transform: translateY(-58%) translateY(calc(var(--fs) * -0.6));
+  opacity: 0;
+}
+/* the room holds its breath under the curtain. As it lifts, the words arrive, then the bulb catches; the small things (dust,
+   steam, stars...) only wake up once the curtain is gone */
+:root[data-intro] .hero *,
+:root[data-intro] .hero *::before,
+:root[data-intro] .hero *::after {
+  animation-play-state: paused !important;
+}
+:root:is([data-intro='leave'], [data-intro='quick']) .hero :is(.rise, .swap, .lit, .lamp-halo, .desk-glow, .decor-warm, .avatar-cone) {
+  animation-play-state: running !important;
+}
+:root[data-curtain] {
+  --late: 0.2s;
+  --late-lamp: 0.5s;
 }
 
 /* ---------- 404: one closed door in the same hall (app/not-found.tsx, a .scene with a single door) ---------- */
@@ -2744,9 +2932,22 @@ html {
 }
 @media (hover: hover) {
   .nf .door-link:hover .leaf {
-    transform: rotateY(-62deg);
+    --a: -62deg;
+    transition: transform 0.68s cubic-bezier(0.38, 0.04, 0.2, 1) 0.09s;
   }
   .nf .door-link:hover .leaf-shade {
     opacity: 0.4;
+  }
+  .nf .door-link:hover .leaf-edge {
+    transform: scaleX(0.366);
+    transition: transform 0.68s cubic-bezier(0.53, 0, 0.7, 1) 0.09s;
+  }
+  .nf .door-link:hover .lever-press {
+    transform: rotate(-34deg);
+    transition: transform 0.15s cubic-bezier(0.3, 0.6, 0.4, 1);
+  }
+  .nf .door-link:hover .lever-arm {
+    transform: rotate(34deg);
+    transition: transform 0.36s cubic-bezier(0.4, 1.35, 0.55, 1) 0.36s;
   }
 }

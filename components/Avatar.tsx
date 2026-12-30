@@ -4,6 +4,7 @@ import Image from 'next/image'
 import { useCallback, useEffect, useRef, useState, type CSSProperties } from 'react'
 import { COPY, type Lang } from '@/lib/content'
 import { IMAGES } from '@/lib/images'
+import { afterIntro } from '@/lib/intro'
 
 const MAX_TILT = 8 // degrees
 const FIRST_POP_MS = 1800
@@ -51,13 +52,17 @@ export default function Avatar({ lang, className = '' }: { lang: Lang; className
   }
 
   // auto-pop the first bubble once, so visitors discover the avatar is clickable
-  useEffect(() => {
-    const t = window.setTimeout(say, FIRST_POP_MS)
-    return () => {
-      window.clearTimeout(t)
-      window.clearTimeout(hideTimer.current)
-    }
-  }, [say])
+  useEffect(
+    () =>
+      afterIntro(() => {
+        const t = window.setTimeout(say, FIRST_POP_MS)
+        return () => {
+          window.clearTimeout(t)
+          window.clearTimeout(hideTimer.current)
+        }
+      }),
+    [say],
+  )
 
   // pointer tilt (mouse only, no reduced motion)
   useEffect(() => {
