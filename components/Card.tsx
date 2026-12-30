@@ -10,7 +10,8 @@ import { Gallery } from '@/components/HallArt'
 import StatusRow from '@/components/StatusRow'
 import PullLamp from '@/components/ui/pull-lamp'
 import { ABOUT_EN, ABOUT_FR, COPY, type Lang } from '@/lib/content'
-import { applyTheme, readTheme, type Theme } from '@/lib/theme'
+import { switchTheme } from '@/lib/switch-theme'
+import { readTheme, type Theme } from '@/lib/theme'
 
 // Tiny dust motes drifting in the lamp's light: position, drift, duration, delay (max 10, CSS only)
 const MOTES = [
@@ -82,6 +83,7 @@ export default function Card() {
   const lampKey = useRef(false)
   const about = lang === 'fr' ? ABOUT_FR : ABOUT_EN
   const headRef = useRef<HTMLDivElement>(null)
+  const heroRef = useRef<HTMLElement>(null)
 
   useEffect(() => {
     const mq = window.matchMedia('(hover: hover) and (pointer: fine)')
@@ -103,6 +105,15 @@ export default function Card() {
     try {
       if (localStorage.getItem(LANG_KEY) === 'en') setLang('en') // the visitor's last choice
     } catch {}
+  }, [])
+
+  // Nobody sees the room once it is scrolled away: pause its small animations (globals.css)
+  useEffect(() => {
+    const el = heroRef.current
+    if (!el || !('IntersectionObserver' in window)) return
+    const io = new IntersectionObserver((entries) => el.toggleAttribute('data-away', !entries[entries.length - 1].isIntersecting))
+    io.observe(el)
+    return () => io.disconnect()
   }, [])
 
   // The hall title draws itself in (brass lines, then the words) the first time it scrolls into view.
@@ -135,17 +146,14 @@ export default function Card() {
     } catch {}
   }
 
-  const onThemeChange = (t: Theme) => {
-    applyTheme(t)
-    setTheme(t)
-  }
+  const onThemeChange = (t: Theme) => switchTheme(t, () => setTheme(t))
 
   return (
     <main className="relative w-full pb-[env(safe-area-inset-bottom)]">
       {/* HERO = one full-bleed room: wall + wainscot + desk + floor, wall decor, the bust, the lamp, the name.
           The room fades into the page at the bottom, so it flows into the doors hall below.
           Phone: bust on top, text below the room. Desktop: text | bust | lamp, all inside the room. */}
-      <section className="hero relative lg:pb-[var(--fh)]">
+      <section ref={heroRef} className="hero relative lg:pb-[var(--fh)]">
         <LangToggle lang={lang} onChange={onLangChange} label={c.langSwitch} />
         <div className="mx-auto max-w-[1360px] px-4 lg:grid lg:grid-cols-[minmax(0,1fr)_clamp(380px,36vw,540px)_clamp(170px,16vw,240px)] lg:items-end lg:gap-x-7 lg:px-10 lg:pt-14">
           <div className="stage relative -mx-4 px-4 pb-[var(--fh)] pt-3 lg:contents">

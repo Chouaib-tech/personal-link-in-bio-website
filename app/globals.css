@@ -106,6 +106,39 @@
       color 0.65s ease,
       border-color 0.65s ease;
   }
+  /* the lamp was pulled (lib/switch-theme.ts): the browser cross-fades the whole screen in one go, so nothing fades on its
+     own meanwhile. Keep it ONE picture: giving the lamp its own view-transition-name makes it vanish in Safari. */
+  :root[data-fading],
+  :root[data-fading] *,
+  :root[data-fading] *::before,
+  :root[data-fading] *::after {
+    transition: none !important;
+  }
+  ::view-transition {
+    pointer-events: none; /* the page can be used during the fade */
+  }
+  /* light for the phone: the new room stays still underneath, only a picture of the old one fades out on top of it
+     (same look as a two-way fade, because both pictures are opaque) */
+  ::view-transition-group(root) {
+    animation-duration: 0.9s;
+  }
+  ::view-transition-image-pair(root) {
+    isolation: auto;
+  }
+  ::view-transition-old(root) {
+    z-index: 1;
+    mix-blend-mode: normal;
+    animation: room-out 0.9s cubic-bezier(0.4, 0, 0.45, 1) both;
+  }
+  ::view-transition-new(root) {
+    mix-blend-mode: normal;
+    animation: none;
+  }
+  @keyframes room-out {
+    to {
+      opacity: 0;
+    }
+  }
   a,
   button {
     @apply outline-none focus-visible:ring-2 focus-visible:ring-brass-text focus-visible:ring-offset-2 focus-visible:ring-offset-canvas;
@@ -565,6 +598,7 @@
   pointer-events: none;
   opacity: 0;
   transition: opacity 0.5s ease-out;
+  will-change: opacity;
   background: linear-gradient(180deg, rgb(255 206 132 / var(--spill)), rgb(255 190 110 / 0.14) 68%, transparent);
   clip-path: polygon(13.2% 0, 86.8% 0, 100% 100%, 0 100%);
 }
@@ -664,7 +698,7 @@
 .doorway > * {
   position: relative; /* above the glow */
 }
-/* real preview inside the open doorway (Call has none and keeps the plain glowing doorway) */
+/* real preview inside the open doorway. .doorway-pic (picture + shade) is a ready-made layer: nothing to draw on the tap */
 .doorway[data-img] {
   justify-content: flex-end;
   gap: 0.2rem;
@@ -673,21 +707,26 @@
 .doorway[data-img]::before {
   display: none;
 }
-.doorway > .doorway-img {
+.doorway > .doorway-pic {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  transition: opacity 0.5s ease-out;
+  will-change: opacity;
+}
+.door-slot[data-open='true'] .doorway-pic {
+  opacity: 1;
+}
+.doorway-img {
   position: absolute;
   inset: 0;
   width: 100%;
   height: 100%;
   object-fit: cover;
-  opacity: 0;
-  transition: opacity 0.5s ease-out;
   user-select: none;
 }
-.door-slot[data-open='true'] .doorway-img {
-  opacity: 1;
-}
 /* darkened edges + a gradient under the label so the text stays readable */
-.doorway > .doorway-shade {
+.doorway-shade {
   position: absolute;
   inset: 0;
   background:
@@ -714,6 +753,7 @@
   pointer-events: none;
   opacity: 0;
   transition: opacity 0.3s ease-out;
+  will-change: opacity;
 }
 .door-slot[data-open='true'] .doorway-tag {
   opacity: 1;
@@ -854,6 +894,7 @@
   background: #000;
   opacity: 0;
   transition: opacity 0.55s ease-out;
+  will-change: opacity;
   pointer-events: none;
 }
 /* visible door thickness on the free edge: darker walnut */
@@ -872,6 +913,23 @@
 }
 .door-slot[data-open='true'] .leaf-shade {
   opacity: 0.5;
+}
+
+/* the greeting: the first row opens a crack and closes again, once (Doors.tsx sets data-hello) */
+.door-slot[data-hello]:not([data-open='true']) .leaf {
+  transition: transform 0.65s cubic-bezier(0.4, 0, 0.3, 1);
+}
+.door-slot[data-hello]:not([data-open='true']) .spill {
+  transition: opacity 0.65s ease-in-out;
+}
+.door-slot[data-hello='in']:not([data-open='true']) .leaf {
+  transform: rotateY(-22deg);
+}
+.door-slot[data-hello='in']:not([data-open='true']) .spill {
+  opacity: 0.55;
+}
+.door-slot[data-hello='out']:not([data-open='true']) .leaf {
+  transition-duration: 0.9s;
 }
 
 /* brass nameplate: bevel, two screws, engraved text; sits just above the lock rail */
@@ -908,9 +966,13 @@
   right: 2.6%;
   top: 57%;
   width: 28%;
+  transform: translateY(-50%);
+}
+.lever svg {
+  display: block;
+  width: 100%;
   height: auto;
   overflow: visible;
-  transform: translateY(-50%);
 }
 .keyhole {
   position: absolute;
@@ -1024,6 +1086,7 @@
   background: linear-gradient(90deg, transparent, var(--bc) 14%, var(--bc2, var(--bc)) 86%, transparent);
   opacity: 0.5;
   transition: opacity 0.4s ease-out;
+  will-change: opacity;
 }
 .brand-strip::after {
   content: '';
@@ -1035,6 +1098,7 @@
   background: radial-gradient(ellipse 50% 100% at 50% 0%, var(--bc), transparent 72%);
   opacity: 0.2;
   transition: opacity 0.4s ease-out;
+  will-change: opacity;
 }
 .door-slot[data-open='true'] .brand-strip {
   opacity: 1;
@@ -1119,23 +1183,59 @@
   }
 }
 
-/* the lever dips when the door is touched / hovered / focused, and the brass catches a moving highlight */
+/* the lever dips when the door is touched / hovered / focused, and the brass catches a moving highlight.
+   The lever is a layer of its own (will-change): turning it never redraws the door, which used to make it stutter on phones. */
 .lever {
   transform-origin: 77% 50%;
   transition: transform 0.28s cubic-bezier(0.3, 1.4, 0.5, 1);
+  will-change: transform;
 }
 .door-slot[data-open='true'] .lever {
   transform: translateY(-50%) rotate(-8deg);
 }
-.door-slot[data-open='true'] .lever-shine {
+/* the highlight slides inside a window the size of the brass arm */
+.lever-shine {
+  position: absolute;
+  left: 7%;
+  top: 34%;
+  width: 66%;
+  height: 32%;
+  overflow: hidden;
+  border-radius: 3px 0 0 3px;
+}
+.lever-shine::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 46%;
+  background: linear-gradient(90deg, transparent, rgb(255 255 255 / 0.95), transparent);
+  transform: translateX(-105%);
+  will-change: transform;
+}
+.door-slot[data-open='true'] .lever-shine::after {
   animation: lever-shine 0.9s ease-out 0.12s 1 both;
 }
 @keyframes lever-shine {
   from {
-    transform: translateX(0);
+    transform: translateX(-105%);
   }
   to {
-    transform: translateX(64px);
+    transform: translateX(225%);
+  }
+}
+/* finger: the handle answers as soon as it is pressed, then the door swings with a softer start, no bounce on the lever */
+@media (hover: none) {
+  .lever {
+    transition: transform 0.32s cubic-bezier(0.25, 0.6, 0.3, 1);
+  }
+  .door-link:active .lever {
+    transform: translateY(-50%) rotate(-8deg);
+    transition-duration: 0.14s;
+  }
+  .leaf {
+    transition: transform 0.62s cubic-bezier(0.3, 0.12, 0.2, 1);
   }
 }
 
@@ -1573,14 +1673,14 @@
   }
   .leaf-shade,
   .spill,
-  .doorway > .doorway-img,
+  .doorway > .doorway-pic,
   .lever,
   .doorway-tag,
   .brand-strip,
   .brand-strip::after {
     transition: none;
   }
-  .door-slot[data-open='true'] .lever-shine {
+  .door-slot[data-open='true'] .lever-shine::after {
     animation: none;
   }
   .doors[data-reveal] .door-link,
@@ -1609,6 +1709,16 @@
 .hero {
   --fh: 56px; /* floor height */
   overflow-x: clip; /* the lamp's halo is wider than its column */
+}
+/* the room rests (stars, dust, steam...) while the visitor is down at the doors, and during the 0.9s theme fade:
+   the phone keeps all its power for what is moving */
+.hero[data-away] *,
+.hero[data-away] *::before,
+.hero[data-away] *::after,
+:root[data-fading] .hero *,
+:root[data-fading] .hero *::before,
+:root[data-fading] .hero *::after {
+  animation-play-state: paused !important;
 }
 @media (min-width: 1024px) {
   .hero {
@@ -1898,15 +2008,14 @@
 :root[data-theme='dark'] .lamp-halo {
   opacity: 1;
 }
-/* The bulb catches: a short flicker on arrival and each time the cord is pulled (the animation starts by itself when the
-   theme turns dark). No end keyframe: each layer lands on its own normal brightness. */
-:root[data-theme='dark'] .lamp-rig .lit,
-:root[data-theme='dark'] .lamp-halo,
-:root[data-theme='dark'] .desk-glow,
-:root[data-theme='dark'] .decor-warm {
+/* The bulb catches: a short flicker on arrival only. Pulling the cord is a calm fade (lib/switch-theme.ts sets data-switched). No end keyframe: each layer lands on its own normal brightness. */
+:root[data-theme='dark']:not([data-switched]) .lamp-rig .lit,
+:root[data-theme='dark']:not([data-switched]) .lamp-halo,
+:root[data-theme='dark']:not([data-switched]) .desk-glow,
+:root[data-theme='dark']:not([data-switched]) .decor-warm {
   animation: lamp-on 0.85s ease-out 0.12s backwards;
 }
-:root[data-theme='dark'] .avatar-cone {
+:root[data-theme='dark']:not([data-switched]) .avatar-cone {
   animation: lamp-on-soft 0.85s ease-out 0.12s backwards;
 }
 @keyframes lamp-on {
@@ -2557,11 +2666,11 @@ html {
   .shoot,
   :root[data-theme='light'] .cloud,
   .lamp-rig .handle::after,
-  :root[data-theme='dark'] .lamp-rig .lit,
-  :root[data-theme='dark'] .lamp-halo,
-  :root[data-theme='dark'] .desk-glow,
-  :root[data-theme='dark'] .decor-warm,
-  :root[data-theme='dark'] .avatar-cone {
+  :root[data-theme='dark']:not([data-switched]) .lamp-rig .lit,
+  :root[data-theme='dark']:not([data-switched]) .lamp-halo,
+  :root[data-theme='dark']:not([data-switched]) .desk-glow,
+  :root[data-theme='dark']:not([data-switched]) .decor-warm,
+  :root[data-theme='dark']:not([data-switched]) .avatar-cone {
     animation: none;
   }
   .tw,

@@ -74,14 +74,6 @@ export function BrassDefs() {
           <stop offset=".55" stopColor="#b98a45" />
           <stop offset="1" stopColor="#6f4d1c" />
         </linearGradient>
-        <clipPath id="lever-clip">
-          <path d="M34 8.2 L9 8.8 Q3 9.2 3 12 Q3 14.8 9 15.2 L34 15.8 Z" />
-        </clipPath>
-        <linearGradient id="lever-shine" x1="0" y1="0" x2="1" y2="0">
-          <stop offset="0" stopColor="#fff" stopOpacity="0" />
-          <stop offset=".5" stopColor="#fff" stopOpacity=".95" />
-          <stop offset="1" stopColor="#fff" stopOpacity="0" />
-        </linearGradient>
         <radialGradient id="brass-rose" cx=".34" cy=".3" r=".85">
           <stop offset="0" stopColor="#fff1c8" />
           <stop offset=".35" stopColor="#d9b06a" />
@@ -95,20 +87,23 @@ export function BrassDefs() {
 
 export function Lever() {
   return (
-    <svg viewBox="0 0 44 24" className="lever" aria-hidden focusable="false">
-      {/* baked shadow: no CSS filter on the animated leaf */}
-      <g transform="translate(-1.6 2.2)" fill="#000" opacity=".38">
-        <circle cx="34" cy="12" r="9" />
-        <path d="M34 8.2 L9 8.8 Q3 9.2 3 12 Q3 14.8 9 15.2 L34 15.8 Z" />
-      </g>
-      <circle cx="34" cy="12" r="9" fill="url(#brass-rose)" stroke="rgb(0 0 0 / .4)" strokeWidth=".6" />
-      <circle cx="34" cy="12" r="6.2" fill="none" stroke="rgb(255 255 255 / .35)" strokeWidth=".7" />
-      <path d="M34 8.2 L9 8.8 Q3 9.2 3 12 Q3 14.8 9 15.2 L34 15.8 Z" fill="url(#brass-bar)" stroke="rgb(0 0 0 / .35)" strokeWidth=".5" />
-      <path d="M8.5 10.1 H30" stroke="#fffbe8" strokeOpacity=".85" strokeWidth="1" strokeLinecap="round" />
-      <ellipse cx="36.5" cy="8.4" rx="3" ry="1.5" fill="#fff" opacity=".5" />
-      {/* a highlight that sweeps along the brass when the door opens (CSS, one shot) */}
-      <rect className="lever-shine" x="-18" y="6" width="14" height="14" fill="url(#lever-shine)" clipPath="url(#lever-clip)" />
-    </svg>
+    <span className="lever" aria-hidden>
+      <svg viewBox="0 0 44 24" focusable="false">
+        {/* baked shadow: no CSS filter on the animated leaf */}
+        <g transform="translate(-1.6 2.2)" fill="#000" opacity=".38">
+          <circle cx="34" cy="12" r="9" />
+          <path d="M34 8.2 L9 8.8 Q3 9.2 3 12 Q3 14.8 9 15.2 L34 15.8 Z" />
+        </g>
+        <circle cx="34" cy="12" r="9" fill="url(#brass-rose)" stroke="rgb(0 0 0 / .4)" strokeWidth=".6" />
+        <circle cx="34" cy="12" r="6.2" fill="none" stroke="rgb(255 255 255 / .35)" strokeWidth=".7" />
+        <path d="M34 8.2 L9 8.8 Q3 9.2 3 12 Q3 14.8 9 15.2 L34 15.8 Z" fill="url(#brass-bar)" stroke="rgb(0 0 0 / .35)" strokeWidth=".5" />
+        <path d="M8.5 10.1 H30" stroke="#fffbe8" strokeOpacity=".85" strokeWidth="1" strokeLinecap="round" />
+        <ellipse cx="36.5" cy="8.4" rx="3" ry="1.5" fill="#fff" opacity=".5" />
+      </svg>
+      {/* a highlight that sweeps along the brass when the door opens (one shot). HTML, not SVG: an animated SVG shape
+          redraws the whole door on every frame */}
+      <i className="lever-shine" />
+    </span>
   )
 }
 
@@ -134,7 +129,9 @@ export default function Doors({ lang }: { lang: Lang }) {
   // Preview images: no request until the doors are near the viewport, or a door is touched / hovered / focused.
   const [near, setNear] = useState(false)
   const [warm, setWarm] = useState<Record<string, true>>({})
-  const heat = (key: string) => setWarm((w) => (w[key] ? w : { ...w, [key]: true }))
+  const heat = (key: string) => {
+    if (!near) setWarm((w) => (w[key] ? w : { ...w, [key]: true }))
+  }
   // Doors fade up with a small stagger, once, when the hall scrolls into view. Nothing is hidden before JS runs,
   // when the hall is already on screen at load, or with reduced motion.
   const [reveal, setReveal] = useState<'off' | 'armed' | 'in'>('off')
@@ -143,7 +140,7 @@ export default function Doors({ lang }: { lang: Lang }) {
   const busy = useRef(false)
   const timers = useRef<number[]>([])
   const scrollY0 = useRef<number | null>(null)
-  const greeting = useRef<Animation[]>([]) // the "ajar" animations still running
+  const greeting = useRef<number[]>([]) // timers of the "ajar" greeting
   const detachReturn = useRef<(() => void) | null>(null)
 
   const clearTimers = () => {
@@ -260,17 +257,15 @@ export default function Doors({ lang }: { lang: Lang }) {
         ajar = window.setTimeout(() => {
           const slots = Array.from(el.querySelectorAll<HTMLElement>('.door-slot'))
           if (busy.current || slots.some((s) => s.dataset.open === 'true')) return
+          // plain CSS transitions (data-hello, globals.css): when a door is opened halfway through, the browser simply
+          // carries on from where the door is
           slots
             .filter((s) => s.offsetTop === slots[0].offsetTop)
             .forEach((s, i) => {
-              const t = { duration: 1500, delay: i * 130, easing: 'cubic-bezier(.45,0,.25,1)' }
-              const leaf = s.querySelector('.leaf')
-              const spill = s.querySelector('.spill')
-              if (!leaf?.animate || !spill) return
-              greeting.current.push(
-                leaf.animate([{ transform: 'rotateY(0deg)' }, { transform: 'rotateY(-22deg)', offset: 0.42 }, { transform: 'rotateY(0deg)' }], t),
-                spill.animate([{ opacity: 0 }, { opacity: 0.55, offset: 0.42 }, { opacity: 0 }], t),
-              )
+              const at = (ms: number, fn: () => void) => greeting.current.push(window.setTimeout(fn, i * 130 + ms))
+              at(0, () => (s.dataset.hello = 'in'))
+              at(650, () => s.dataset.hello && (s.dataset.hello = 'out'))
+              at(1550, () => delete s.dataset.hello)
             })
         }, AJAR_AT)
       },
@@ -281,14 +276,14 @@ export default function Doors({ lang }: { lang: Lang }) {
       io.disconnect()
       window.clearTimeout(done)
       window.clearTimeout(ajar)
+      greeting.current.forEach((t) => window.clearTimeout(t))
+      greeting.current = []
     }
   }, [])
 
-  // The visitor opens a door: the greeting stops at once and the door is theirs
+  // The visitor opens a door that is still saying hello: from now on it is theirs. The others finish and close by themselves.
   useEffect(() => {
-    if (!openKey) return
-    greeting.current.forEach((a) => a.cancel())
-    greeting.current = []
+    if (openKey) document.getElementById(`doorway-${openKey}`)?.closest('.door-slot')?.removeAttribute('data-hello')
   }, [openKey])
 
   // Tap outside closes the open door
@@ -489,7 +484,7 @@ export default function Doors({ lang }: { lang: Lang }) {
                   <span className="recess">
                     <span id={`doorway-${d.key}`} className="doorway" data-img={d.key in PREVIEWS ? '' : undefined}>
                       {d.key in PREVIEWS && (
-                        <>
+                        <span className="doorway-pic">
                           {/* eslint-disable-next-line @next/next/no-img-element */}
                           <img
                             className="doorway-img"
@@ -498,11 +493,12 @@ export default function Doors({ lang }: { lang: Lang }) {
                             height={PREVIEWS[d.key as PreviewKey].height}
                             alt={c.previewAlt[d.key as PreviewKey]}
                             decoding="async"
+                            onLoad={(e) => void e.currentTarget.decode?.().catch(() => {})} // ready before the tap
                             draggable={false}
                             style={{ objectPosition: PREVIEWS[d.key as PreviewKey].pos }}
                           />
                           <span aria-hidden className="doorway-shade" />
-                        </>
+                        </span>
                       )}
                     </span>
                     <span className="leaf">
