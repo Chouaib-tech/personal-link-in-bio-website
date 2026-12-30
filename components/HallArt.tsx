@@ -1,11 +1,9 @@
 /**
- * Static art for the door hall. Two pieces:
- *  - Gallery: three small framed prints with brass picture lights, hung above the first row (phones, tablets and
- *    laptops, where there is no spare wall beside the doors)
- *  - Console: a framed print above a marble console with a brass lamp, at the ends of each row (screens 1640px+)
- * Static art for the wide wall at the two ends of each row (wide screens only): a framed art-deco print above a
- * marble console with a brass table lamp, books and a brass sphere. Think hotel corridor, not garden.
- * Pure SVG, drawn once, never animated. The shape lives in <HallDefs/> (declared once); each use is a small <svg><use/></svg>.
+ * Static art for the door hall: hotel corridor, not garden. Pure SVG, drawn once, never animated.
+ *  - Gallery: three small framed prints with brass picture lights, hung above the first row (below 1640px)
+ *  - Console: a framed print above a marble console with a brass lamp, at the ends of a row, wherever the wall beside
+ *    the doors is wide enough. Four different prints, so no two walls are the same.
+ * The shapes live in <HallDefs/> (declared once); each use is a small <svg><use/></svg>.
  */
 import type { CSSProperties } from 'react'
 
@@ -15,6 +13,19 @@ const RAYS = Array.from({ length: 11 }, (_, i) => {
   const a = ((-75 + i * 15) * Math.PI) / 180
   return { x: Math.round((100 + Math.sin(a) * 120) * 10) / 10, y: Math.round((146 - Math.cos(a) * 120) * 10) / 10 }
 })
+
+// city print: x, top, width of each tower
+const TOWERS = [
+  [50, 98, 18],
+  [66, 84, 18],
+  [83, 64, 22],
+  [104, 92, 18],
+  [121, 78, 16],
+  [136, 104, 16],
+] as const
+
+// scales print: rows of overlapping arcs, painted from the top down
+const SCALES = Array.from({ length: 11 }, (_, r) => Array.from({ length: 6 }, (_, c) => [44 + c * 28 - (r % 2 ? 14 : 0), 24 + r * 14] as const)).flat()
 
 export function HallDefs() {
   return (
@@ -144,28 +155,64 @@ export function HallDefs() {
           <rect x="44" y="22" width="112" height="124" />
         </clipPath>
 
-        <g id="hp-console">
-          {/* the lamp lights the wall around it */}
-          <circle cx="152" cy="168" r="54" fill="url(#hp-lamp-glow)" style={{ opacity: 'var(--hall-glow)' } as CSSProperties} />
-          <ellipse cx="100" cy="289" rx="84" ry="5" fill="url(#hp-shadow)" />
-
-          {/* framed art-deco print: dark teal, a gold fan and arcs */}
+        {/* the frame, hung a little above the lamp */}
+        <g id="hp-frame">
           <rect x="31" y="9" width="141" height="145" fill="#000" opacity=".28" />
           <rect x="28" y="6" width="144" height="148" rx="2" fill="url(#hp-brass)" />
           <rect x="34" y="12" width="132" height="136" fill="#12201d" />
           <rect x="34" y="12" width="132" height="136" fill="none" stroke="#000" strokeOpacity=".5" />
           <rect x="44" y="22" width="112" height="124" fill="url(#hp-art)" />
-          <g clipPath="url(#hp-art-clip)" fill="none" stroke="#d9b06a" strokeLinecap="round">
-            {RAYS.map((r, i) => (
-              <path key={i} d={`M100 146 L${r.x} ${r.y}`} strokeWidth=".8" opacity=".75" />
-            ))}
-            <circle cx="100" cy="146" r="26" strokeWidth="1.2" />
-            <circle cx="100" cy="146" r="46" strokeWidth="1" />
-            <circle cx="100" cy="146" r="66" strokeWidth=".8" />
-            <circle cx="100" cy="146" r="86" strokeWidth=".6" opacity=".7" />
-            <circle cx="100" cy="146" r="9" fill="url(#hp-orb)" stroke="none" />
-          </g>
-          <rect x="44" y="22" width="112" height="124" fill="none" stroke="#d9b06a" strokeOpacity=".7" strokeWidth="1" />
+        </g>
+        {/* 0: sunrise */}
+        <g id="hp-print-0" clipPath="url(#hp-art-clip)" fill="none" stroke="#d9b06a" strokeLinecap="round">
+          {RAYS.map((r, i) => (
+            <path key={i} d={`M100 146 L${r.x} ${r.y}`} strokeWidth=".8" opacity=".75" />
+          ))}
+          <circle cx="100" cy="146" r="26" strokeWidth="1.2" />
+          <circle cx="100" cy="146" r="46" strokeWidth="1" />
+          <circle cx="100" cy="146" r="66" strokeWidth=".8" />
+          <circle cx="100" cy="146" r="86" strokeWidth=".6" opacity=".7" />
+          <circle cx="100" cy="146" r="9" fill="url(#hp-orb)" stroke="none" />
+        </g>
+        {/* 1: city at night */}
+        <g id="hp-print-1" clipPath="url(#hp-art-clip)" fill="none" stroke="#d9b06a" strokeLinecap="round">
+          <circle cx="118" cy="54" r="13" fill="url(#hp-orb)" stroke="none" />
+          <circle cx="118" cy="54" r="22" strokeWidth=".6" opacity=".5" />
+          <circle cx="118" cy="54" r="32" strokeWidth=".5" opacity=".3" />
+          {TOWERS.map(([x, y, w], i) => (
+            <g key={i}>
+              <rect x={x} y={y} width={w} height={150 - y} fill="#0a1f20" strokeWidth=".9" />
+              {[0, 1, 2, 3].map((k) => (
+                <path key={k} d={`M${x + 4} ${y + 9 + k * 10} H${x + w - 4}`} strokeWidth=".7" opacity={0.7 - k * 0.14} />
+              ))}
+            </g>
+          ))}
+          <path d="M94 64 V48" strokeWidth="1" />
+        </g>
+        {/* 2: deco scales */}
+        <g id="hp-print-2" clipPath="url(#hp-art-clip)" stroke="#d9b06a">
+          {SCALES.map(([x, y], i) => (
+            <g key={i}>
+              <circle cx={x} cy={y} r="14" fill="#14433f" strokeWidth="1" />
+              <circle cx={x} cy={y} r="9.5" fill="none" strokeWidth=".7" opacity=".75" />
+              <circle cx={x} cy={y} r="5" fill="none" strokeWidth=".6" opacity=".55" />
+            </g>
+          ))}
+        </g>
+        {/* 3: his monogram, the same R as on the laptop */}
+        <g id="hp-print-3" clipPath="url(#hp-art-clip)" fill="none" stroke="#d9b06a" strokeLinecap="round" strokeLinejoin="round">
+          {Array.from({ length: 24 }, (_, i) => (
+            <path key={i} d={`M100 ${i % 2 ? 44 : 36} V${i % 2 ? 40 : 16}`} strokeWidth=".7" opacity=".55" transform={`rotate(${i * 15} 100 84)`} />
+          ))}
+          <circle cx="100" cy="84" r="36" strokeWidth="1.4" />
+          <circle cx="100" cy="84" r="31.5" strokeWidth=".7" opacity=".7" />
+          <path d="M89 102 V66 H101.5 a11.3 11.3 0 0 1 0 22.6 H89 M98 88.6 L111 102" stroke="url(#hp-brass)" strokeWidth="4" />
+        </g>
+
+        <g id="hp-console">
+          {/* the lamp lights the wall around it */}
+          <circle cx="152" cy="168" r="54" fill="url(#hp-lamp-glow)" style={{ opacity: 'var(--hall-glow)' } as CSSProperties} />
+          <ellipse cx="100" cy="289" rx="84" ry="5" fill="url(#hp-shadow)" />
 
           {/* marble console, walnut apron, brass legs */}
           <path d="M30 288 L34 224 H40 L38 288 Z" fill="url(#hp-brass-v)" />
@@ -207,11 +254,16 @@ export function Gallery({ className }: { className?: string }) {
   )
 }
 
-/** The art + console group. The right-hand one is mirrored in CSS so the lamp always faces the doors. */
-export function Console({ className }: { className?: string }) {
+/** A framed print above the marble console. `flip` turns the console round so its lamp always faces the doors. */
+export function Console({ art, flip, className }: { art: 0 | 1 | 2 | 3; flip?: boolean; className?: string }) {
   return (
     <svg aria-hidden focusable="false" viewBox="0 0 200 300" className={className}>
-      <use href="#hp-console" />
+      <g transform="translate(0 -14)">
+        <use href="#hp-frame" />
+        <use href={`#hp-print-${art}`} />
+        <rect x="44" y="22" width="112" height="124" fill="none" stroke="#d9b06a" strokeOpacity=".7" />
+      </g>
+      <use href="#hp-console" transform={flip ? 'translate(200 0) scale(-1 1)' : undefined} />
     </svg>
   )
 }

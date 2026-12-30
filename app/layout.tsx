@@ -36,7 +36,7 @@ export const metadata: Metadata = {
   authors: [{ name: NAME }],
   creator: NAME,
   alternates: { canonical: '/' },
-  icons: { icon: IMAGES.avatar, apple: IMAGES.avatar },
+  icons: { icon: { url: IMAGES.icon, type: 'image/svg+xml' }, apple: IMAGES.appleIcon },
   openGraph: {
     title: TITLE,
     description: DESCRIPTION,
@@ -71,10 +71,6 @@ const JSON_LD = {
 export const viewport: Viewport = {
   width: 'device-width',
   initialScale: 1,
-  themeColor: [
-    { media: '(prefers-color-scheme: light)', color: '#f0e7d6' },
-    { media: '(prefers-color-scheme: dark)', color: '#101b17' },
-  ],
   colorScheme: 'dark light',
 }
 

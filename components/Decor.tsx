@@ -1,4 +1,4 @@
-/** Low-contrast wall decor (CSS/SVG only): diploma, night window, small shelf with books and a plant. */
+/** Low-contrast wall decor (CSS/SVG only): diploma, living window (stars at night, clouds by day), small shelf with books and a plant. */
 export default function Decor() {
   return (
     <div aria-hidden className="decor">
@@ -30,44 +30,65 @@ export default function Decor() {
         </svg>
 
         {/* window: night sky + skyline (dark theme), pale daylight (light theme) */}
-        <svg viewBox="0 0 120 150" className="d-window">
-          <defs>
-            <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0" className="sky-a" />
-              <stop offset="1" className="sky-b" />
-            </linearGradient>
-            <clipPath id="glass">
-              <rect x="10" y="10" width="100" height="130" />
-            </clipPath>
-          </defs>
-          <rect x="0" y="0" width="120" height="150" rx="3" className="win-frame" />
-          <g clipPath="url(#glass)">
-            <rect x="10" y="10" width="100" height="130" fill="url(#sky)" />
-            <circle cx="84" cy="38" r="14" className="moon-glow" />
-            <circle cx="84" cy="38" r="6" className="moon" />
-            <circle cx="30" cy="30" r="1" className="star" />
-            <circle cx="52" cy="22" r="1.2" className="star" />
-            <circle cx="64" cy="48" r="0.9" className="star" />
-            <circle cx="22" cy="58" r="0.9" className="star" />
-            <path
-              className="city"
-              d="M10 140 V104 h9 V92 h8 V108 h6 V84 h10 V100 h7 V96 h8 V110 h8 V88 h9 V104 h8 V98 h9 V140 z"
-            />
-            <g className="lights">
-              <rect x="22" y="97" width="2" height="2" />
-              <rect x="37" y="90" width="2" height="2" />
-              <rect x="43" y="104" width="2" height="2" />
-              <rect x="56" y="100" width="2" height="2" />
-              <rect x="72" y="94" width="2" height="2" />
-              <rect x="88" y="102" width="2" height="2" />
-              <rect x="97" y="108" width="2" height="2" />
+        <div className="d-window">
+          <svg viewBox="0 0 120 150">
+            <defs>
+              <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0" className="sky-a" />
+                <stop offset="1" className="sky-b" />
+              </linearGradient>
+              <clipPath id="glass">
+                <rect x="10" y="10" width="100" height="130" />
+              </clipPath>
+            </defs>
+            <rect x="0" y="0" width="120" height="150" rx="3" className="win-frame" />
+            <g clipPath="url(#glass)">
+              <rect x="10" y="10" width="100" height="130" fill="url(#sky)" />
+              <circle cx="84" cy="38" r="14" className="moon-glow" />
+              <circle cx="84" cy="38" r="6" className="moon" />
+              <circle cx="30" cy="30" r="1" className="star" />
+              <circle cx="52" cy="22" r="1.2" className="star" />
+              <circle cx="64" cy="48" r="0.9" className="star" />
+              <circle cx="22" cy="58" r="0.9" className="star" />
+              {/* daytime: two small clouds drift past */}
+              <g className="clouds" fill="#fff">
+                <path className="cloud" d="M-34 40 a6 6 0 0 1 3 -11 a8 8 0 0 1 15 -1 a6 6 0 0 1 7 12 z" />
+                <path className="cloud cloud-b" d="M-26 62 a4 4 0 0 1 2 -7.5 a6 6 0 0 1 11 -0.5 a4 4 0 0 1 4 8 z" />
+              </g>
+              <path
+                className="city"
+                d="M10 140 V104 h9 V92 h8 V108 h6 V84 h10 V100 h7 V96 h8 V110 h8 V88 h9 V104 h8 V98 h9 V140 z"
+              />
+              <g className="lights">
+                <rect x="22" y="97" width="2" height="2" />
+                <rect x="37" y="90" width="2" height="2" />
+                <rect x="43" y="104" width="2" height="2" />
+                <rect x="56" y="100" width="2" height="2" />
+                <rect x="72" y="94" width="2" height="2" />
+                <rect x="88" y="102" width="2" height="2" />
+                <rect x="97" y="108" width="2" height="2" />
+              </g>
             </g>
-          </g>
-          <rect x="58" y="10" width="4" height="130" className="win-frame" />
-          <rect x="10" y="70" width="100" height="4" className="win-frame" />
-          <rect x="10" y="10" width="100" height="130" fill="none" stroke="#000" strokeOpacity=".35" strokeWidth="1.5" />
-          <rect x="-4" y="146" width="128" height="6" rx="1.5" className="win-frame" />
-        </svg>
+            <rect x="58" y="10" width="4" height="130" className="win-frame" />
+            <rect x="10" y="70" width="100" height="4" className="win-frame" />
+            <rect x="10" y="10" width="100" height="130" fill="none" stroke="#000" strokeOpacity=".35" strokeWidth="1.5" />
+            <rect x="-4" y="146" width="128" height="6" rx="1.5" className="win-frame" />
+          </svg>
+          {/* night: stars that twinkle and, now and then, a shooting star (upper left pane) */}
+          <div className="sky-fx">
+            {[
+              [25, 20, 0],
+              [43.3, 14.7, -1.7],
+              [53.3, 32, -3.1],
+              [18.3, 38.7, -4.2],
+            ].map(([x, y, d]) => (
+              <i key={x} className="tw" style={{ left: `${x}%`, top: `${y}%`, animationDelay: `${d}s` }} />
+            ))}
+            <span className="pane">
+              <i className="shoot" />
+            </span>
+          </div>
+        </div>
 
         {/* shelf with books and a plant */}
         <svg viewBox="0 0 220 96" className="d-shelf">

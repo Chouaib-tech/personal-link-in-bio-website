@@ -15,7 +15,7 @@ type DoorDef = { key: string; label: string; href: string; icon: ReactNode }
 // Brand light: the strip under each door and the dot on its nameplate. [colour, optional second colour]
 const BRAND: Record<string, [string, string?]> = {
   whatsapp: ['#25d366'],
-  call: ['#7ddc5b'],
+  call: ['#3d7bff'], // same blue as its picture
   email: ['#ea4335'],
   portfolio: ['#d4a568'],
   linkedin: ['#2f8fe8'],
@@ -58,12 +58,13 @@ const REDUCED_NAVIGATE_AT = 150
 const TAB_FALLBACK_RESET = 1200 // zoom back out if the new tab did not hide this one
 const ALIVE_RESET = 1500 // tel / mailto
 const PUSH_SCALE = 14
-// Art + console at the two ends of each row (wide screens only, in the empty wall beside the doors)
-const ROW_END: Record<number, 'l' | 'r'> = { 0: 'l', 4: 'r', 5: 'l', 8: 'r' }
+// Print + console at the two ends of each row, in the empty wall beside the doors: [side, which print]
+const ROW_END: Record<number, ['l' | 'r', 0 | 1 | 2 | 3]> = { 0: ['l', 0], 4: ['r', 1], 5: ['l', 3], 8: ['r', 2] }
+const AJAR_AT = 1250 // ms after the hall appears: the first row of doors opens a crack and closes again, as a greeting
 const SCROLL_KEYS = [' ', 'PageUp', 'PageDown', 'ArrowUp', 'ArrowDown', 'Home', 'End']
 
 /** Shared brass gradients, referenced by every lever / keyhole (declared once). */
-function BrassDefs() {
+export function BrassDefs() {
   return (
     <svg width="0" height="0" aria-hidden focusable="false" className="absolute">
       <defs>
@@ -92,7 +93,7 @@ function BrassDefs() {
   )
 }
 
-function Lever() {
+export function Lever() {
   return (
     <svg viewBox="0 0 44 24" className="lever" aria-hidden focusable="false">
       {/* baked shadow: no CSS filter on the animated leaf */}
@@ -111,7 +112,7 @@ function Lever() {
   )
 }
 
-function Keyhole() {
+export function Keyhole() {
   return (
     <svg viewBox="0 0 14 22" className="keyhole" aria-hidden focusable="false">
       <ellipse cx="5.6" cy="12.6" rx="6" ry="10" fill="#000" opacity=".38" />
@@ -142,6 +143,7 @@ export default function Doors({ lang }: { lang: Lang }) {
   const busy = useRef(false)
   const timers = useRef<number[]>([])
   const scrollY0 = useRef<number | null>(null)
+  const greeting = useRef<Animation[]>([]) // the "ajar" animations still running
   const detachReturn = useRef<(() => void) | null>(null)
 
   const clearTimers = () => {
@@ -247,13 +249,30 @@ export default function Doors({ lang }: { lang: Lang }) {
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
     if (el.getBoundingClientRect().top < window.innerHeight * 0.92) return // already visible: no animation
     let done = 0
+    let ajar = 0
     setReveal('armed')
     const io = new IntersectionObserver(
       (entries) => {
         if (!entries.some((e) => e.isIntersecting)) return
         io.disconnect()
         setReveal('in')
-        done = window.setTimeout(() => setReveal('off'), 1700) // drop the transitions once everything has landed
+        done = window.setTimeout(() => setReveal('off'), 2100) // drop the transitions once everything has landed
+        ajar = window.setTimeout(() => {
+          const slots = Array.from(el.querySelectorAll<HTMLElement>('.door-slot'))
+          if (busy.current || slots.some((s) => s.dataset.open === 'true')) return
+          slots
+            .filter((s) => s.offsetTop === slots[0].offsetTop)
+            .forEach((s, i) => {
+              const t = { duration: 1500, delay: i * 130, easing: 'cubic-bezier(.45,0,.25,1)' }
+              const leaf = s.querySelector('.leaf')
+              const spill = s.querySelector('.spill')
+              if (!leaf?.animate || !spill) return
+              greeting.current.push(
+                leaf.animate([{ transform: 'rotateY(0deg)' }, { transform: 'rotateY(-22deg)', offset: 0.42 }, { transform: 'rotateY(0deg)' }], t),
+                spill.animate([{ opacity: 0 }, { opacity: 0.55, offset: 0.42 }, { opacity: 0 }], t),
+              )
+            })
+        }, AJAR_AT)
       },
       { rootMargin: '0px 0px -12% 0px', threshold: 0.05 },
     )
@@ -261,8 +280,16 @@ export default function Doors({ lang }: { lang: Lang }) {
     return () => {
       io.disconnect()
       window.clearTimeout(done)
+      window.clearTimeout(ajar)
     }
   }, [])
+
+  // The visitor opens a door: the greeting stops at once and the door is theirs
+  useEffect(() => {
+    if (!openKey) return
+    greeting.current.forEach((a) => a.cancel())
+    greeting.current = []
+  }, [openKey])
 
   // Tap outside closes the open door
   useEffect(() => {
@@ -415,8 +442,8 @@ export default function Doors({ lang }: { lang: Lang }) {
               <span aria-hidden className="spot" />
               <span aria-hidden className="sconce" data-sm-gap={smGap ? '' : undefined} data-lg-gap={lgGap ? '' : undefined} />
               {end && (
-                <span aria-hidden className="console-end" data-side={end}>
-                  <Console className="hall-svg" />
+                <span aria-hidden className="console-end" data-side={end[0]}>
+                  <Console art={end[1]} flip={end[0] === 'r'} className="hall-svg" />
                 </span>
               )}
               <a

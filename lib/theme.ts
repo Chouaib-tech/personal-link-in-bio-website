@@ -1,8 +1,11 @@
 export type Theme = 'light' | 'dark'
 export const THEME_KEY = 'theme-v2' // bumped: ignores older saved choices so everyone starts on the green theme
+// Browser bar colour (<meta name="theme-color">): the wall at the top of the room, so the bar blends into it. It follows
+// the lamp, not the phone's setting. The tag is created by the script below, not by React, so there is only ever one.
+export const BAR = { dark: '#1a2327', light: '#e6d9bf' } as const
 
-// Runs inline in <head> before first paint: saved choice, otherwise dark (lamp off).
-export const THEME_INIT_SCRIPT = `(function(){var d=document.documentElement,t;try{t=localStorage.getItem('${THEME_KEY}')}catch(e){}d.setAttribute('data-theme',t==='light'?'light':'dark')})()`
+// Runs inline in <head> before first paint: saved choice, otherwise dark (night, lamp on).
+export const THEME_INIT_SCRIPT = `(function(){var d=document.documentElement,t;try{t=localStorage.getItem('${THEME_KEY}')}catch(e){}t=t==='light'?'light':'dark';d.setAttribute('data-theme',t);var m=document.createElement('meta');m.name='theme-color';m.content=t==='light'?'${BAR.light}':'${BAR.dark}';d.querySelector('head').appendChild(m)})()`
 
 export function readTheme(): Theme {
   return document.documentElement.getAttribute('data-theme') === 'light' ? 'light' : 'dark'
@@ -10,6 +13,7 @@ export function readTheme(): Theme {
 
 export function applyTheme(t: Theme) {
   document.documentElement.setAttribute('data-theme', t)
+  document.querySelector('meta[name=theme-color]')?.setAttribute('content', BAR[t])
   try {
     localStorage.setItem(THEME_KEY, t)
   } catch {}

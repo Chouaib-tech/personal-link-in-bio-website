@@ -25,17 +25,17 @@
   --skirt-lo: #263035;
   --floor-hi: #1c262b;
   --floor-lo: #0b1013;
+  --hall-end: #080c0e;
   --cast: rgb(0 0 0 / 0.55);
   --wain: #212d32;
   --rail-hi: #44525a;
   --rail: #33414a;
   --rail-lo: #222d33;
   --spill: 0.62;
-  --hint: #ecd7a8;
 
-  /* lamp state for the lighting layers: dark = screen/cool light, light = lamp/warm light */
-  --lampOn: 0;
-  --lampOff: 1;
+  /* lighting layers: night = lamp ON (warm) + a weaker cool glow from the laptop screen; day = lamp off, daylight only */
+  --lampOn: 0.85;
+  --lampOff: 0.5;
   /* hall: wall lights, mats */
   --hall-glow: 1;
   --mat: #162620;
@@ -66,15 +66,15 @@
   --skirt-lo: #d9cba9;
   --floor-hi: #cdb994;
   --floor-lo: #a89270;
+  --hall-end: #a08a68;
   --cast: rgb(72 50 22 / 0.32);
   --wain: #f6f0e2;
   --rail-hi: #ffffff;
   --rail: #f1e9d6;
   --rail-lo: #d3c7ac;
   --spill: 0.4;
-  --hint: #2d2312;
 
-  --lampOn: 1;
+  --lampOn: 0;
   --lampOff: 0;
   --hall-glow: 0.5;
   --mat: #55685a;
@@ -112,10 +112,164 @@
   }
 }
 
-/* ---------- Hairline brass divider ---------- */
-.hairline {
+/* ---------- Small shared pieces: eyebrow, pills, language switch, ornament ---------- */
+.eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.75rem;
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: rgb(var(--brass-text));
+}
+/* thin brass lines that run out from the words: both sides on a phone, right side only on desktop */
+.eyebrow::before,
+.eyebrow::after {
+  content: '';
+  width: 2.1rem;
   height: 1px;
-  background: linear-gradient(90deg, transparent, rgb(199 149 81 / 0.65), transparent);
+  background: linear-gradient(90deg, transparent, currentColor);
+  opacity: 0.8;
+}
+.eyebrow::after {
+  transform: scaleX(-1);
+}
+/* words change softly when the language changes */
+.swap {
+  animation: swap 0.45s ease-out backwards;
+}
+@keyframes swap {
+  from {
+    opacity: 0;
+    transform: translateY(5px);
+  }
+}
+.id-pills {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  margin-top: 1.15rem;
+}
+.pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  height: 32px;
+  padding: 0 14px 0 12px;
+  border: 1px solid rgb(212 165 104 / 0.34);
+  border-radius: 999px;
+  font-size: 0.78rem;
+  font-weight: 600;
+  white-space: nowrap;
+  background-color: rgb(var(--panel));
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.07),
+    0 3px 8px -3px rgb(0 0 0 / 0.35);
+}
+.pill > svg {
+  width: 15px;
+  height: 15px;
+  flex: none;
+  color: rgb(var(--brass-text));
+}
+.colon {
+  animation: blink 2s steps(1) infinite;
+}
+@keyframes blink {
+  50% {
+    opacity: 0.25;
+  }
+}
+.lang-thumb {
+  position: absolute;
+  top: 2px;
+  bottom: 2px;
+  left: 2px;
+  width: calc(50% - 2px);
+  border-radius: 999px;
+  background: linear-gradient(180deg, #e3bd7a, #c79551 60%, #b5823f);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.45),
+    0 1px 3px rgb(0 0 0 / 0.35);
+  transition: transform 0.42s cubic-bezier(0.3, 1.25, 0.45, 1);
+}
+.lang-thumb[data-lang='en'] {
+  transform: translateX(100%);
+}
+.orn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  color: rgb(var(--brass-text));
+}
+.orn svg {
+  width: 46px;
+  height: auto;
+  overflow: visible;
+}
+.orn i {
+  flex: 0 1 220px;
+  height: 1px;
+  align-self: flex-end;
+  margin-bottom: 1px;
+  background: linear-gradient(90deg, transparent, rgb(199 149 81 / 0.8));
+  transform-origin: 100% 50%;
+}
+.orn i:last-child {
+  background: linear-gradient(270deg, transparent, rgb(199 149 81 / 0.8));
+  transform-origin: 0 50%;
+}
+/* the title draws itself in: fan, lines, words (JS sets data-show; without it everything is simply visible) */
+.hall-head[data-show] .orn i {
+  transition: transform 1s cubic-bezier(0.22, 1, 0.36, 1) 0.15s;
+}
+.hall-head[data-show] .orn svg,
+.hall-head[data-show] h2,
+.hall-head[data-show] p {
+  transition:
+    opacity 0.7s ease-out,
+    transform 0.7s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.hall-head[data-show] h2 {
+  transition-delay: 0.12s;
+}
+.hall-head[data-show] p {
+  transition-delay: 0.24s;
+}
+.hall-head[data-show='armed'] .orn i {
+  transform: scaleX(0);
+}
+.hall-head[data-show='armed'] .orn svg {
+  opacity: 0;
+  transform: scale(0.7);
+}
+.hall-head[data-show='armed'] h2,
+.hall-head[data-show='armed'] p {
+  opacity: 0;
+  transform: translateY(12px);
+}
+@media (min-width: 1024px) {
+  .eyebrow::before {
+    display: none;
+  }
+  .eyebrow::after {
+    width: 3rem;
+  }
+  /* exactly the strip of panelling you can see between the chair rail and the desk */
+  .id-pills {
+    align-items: flex-start;
+    justify-content: center;
+    gap: clamp(5px, 0.6vw, 10px);
+    margin-top: 0.95rem;
+    padding-top: 8px; /* the chair rail itself */
+    height: calc(0.3 * (120px + var(--A) * 1.0945) + var(--deskDrop) - var(--deskH));
+  }
+  .pill {
+    height: clamp(27px, 2.2vw, 31px);
+  }
 }
 
 /* ============================================================
@@ -772,16 +926,21 @@
   position: absolute;
   z-index: 3;
   left: 50%;
-  top: calc(100% + 0.75rem);
+  top: calc(100% + 0.6rem);
   transform: translateX(-50%);
-  font-size: 0.68rem;
+  padding: 0.36rem 0.7rem;
+  border-radius: 999px;
+  font-size: 0.7rem;
   font-weight: 700;
   line-height: 1.2;
   white-space: nowrap;
-  color: var(--hint);
-  text-shadow: 0 1px 2px rgb(0 0 0 / 0.35);
+  color: #f6e3b8;
+  background: rgb(9 14 14 / 0.86);
+  box-shadow:
+    0 0 0 1px rgb(224 187 120 / 0.5),
+    0 4px 10px -2px rgb(0 0 0 / 0.5);
   opacity: 0;
-  transition: opacity 0.25s ease;
+  transition: opacity 0.25s ease 0.2s; /* after the door has started to move */
   pointer-events: none;
 }
 /* phone: keep the hint of the first / last column inside the wall */
@@ -1018,8 +1177,10 @@
   /* a soft wash of warm light on the wall around the downlight (no hard edges) */
   content: '';
   position: absolute;
-  inset: 0;
-  background: radial-gradient(ellipse 50% 92% at 50% 1px, rgb(255 226 170 / 0.36), rgb(255 226 170 / 0.12) 42%, transparent 74%);
+  inset: -16px 0 0;
+  background: radial-gradient(ellipse 50% 88% at 50% 17px, rgb(255 226 170 / 0.4), rgb(255 226 170 / 0.13) 42%, transparent 74%);
+  -webkit-mask-image: linear-gradient(180deg, transparent, #000 34px);
+  mask-image: linear-gradient(180deg, transparent, #000 34px);
   opacity: var(--hall-glow);
   transition: opacity 0.65s ease;
 }
@@ -1131,6 +1292,14 @@
   background: linear-gradient(180deg, rgb(255 212 142 / 0.28), transparent);
   opacity: var(--hall-glow);
 }
+/* below the last carpet the polished floor runs out into the page */
+.hall-end {
+  position: relative;
+  z-index: 1;
+  height: 40px;
+  margin-top: -1px; /* no hairline between the two on fractional pixels */
+  background: linear-gradient(180deg, var(--hall-end), rgb(var(--base)));
+}
 .console-end {
   display: none;
   position: absolute;
@@ -1144,7 +1313,17 @@
 }
 .console-end[data-side='r'] {
   left: calc(100% + var(--shift) + var(--ext) / 2);
-  transform: translateX(-50%) scaleX(-1);
+}
+/* laptops: the second row has only four doors, so its two ends have room for a console */
+@media (min-width: 1440px) and (max-width: 1639px) {
+  .door-slot[data-lg-shift] .console-end {
+    display: block;
+    height: 60%;
+    left: calc((var(--shift) + var(--ext)) / -2);
+  }
+  .door-slot[data-lg-shift] .console-end[data-side='r'] {
+    left: calc(100% + (var(--shift) + var(--ext)) / 2);
+  }
 }
 .gallery {
   position: absolute;
@@ -1207,6 +1386,33 @@
 .doors[data-reveal='armed'] .brand-strip,
 .doors[data-reveal='armed'] .console-end {
   opacity: 0;
+}
+
+/* as you arrive, the hall lights come on one after the other, with the small flicker of a real bulb */
+.doors[data-reveal='armed'] .spot::after,
+.doors[data-reveal='armed'] .sconce::before {
+  opacity: 0;
+}
+.doors[data-reveal='armed'] .spot::before,
+.doors[data-reveal='armed'] .sconce::after {
+  opacity: 0.3;
+}
+.doors[data-reveal='in'] .spot::before,
+.doors[data-reveal='in'] .spot::after,
+.doors[data-reveal='in'] .sconce::before,
+.doors[data-reveal='in'] .sconce::after {
+  animation: light-on 0.7s ease-out calc(var(--gi) * 100ms + 200ms) backwards;
+}
+@keyframes light-on {
+  0% {
+    opacity: 0;
+  }
+  24% {
+    opacity: 0.7;
+  }
+  38% {
+    opacity: 0.18;
+  }
 }
 
 /* the clicked door finishes opening quickly */
@@ -1402,6 +1608,7 @@
    ============================================================ */
 .hero {
   --fh: 56px; /* floor height */
+  overflow-x: clip; /* the lamp's halo is wider than its column */
 }
 @media (min-width: 1024px) {
   .hero {
@@ -1414,6 +1621,7 @@
   z-index: 0;
   overflow: hidden;
   background-color: var(--wall);
+  background-image: repeating-linear-gradient(90deg, var(--silk) 0 2px, transparent 2px 15px); /* silk stripe, as in the hall */
   /* no card edge: the floor fades into the page, which flows into the doors hall below */
   -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 46px), transparent 100%);
   mask-image: linear-gradient(to bottom, #000 calc(100% - 46px), transparent 100%);
@@ -1453,13 +1661,17 @@
   background-image:
     linear-gradient(
       180deg,
-      var(--rail-hi) 0 1px,
+      rgb(224 187 120 / 0.7) 0 1px,
       var(--rail) 1px 6px,
       var(--rail-lo) 6px 8px,
       transparent 8px
     ),
     linear-gradient(180deg, rgb(0 0 0 / 0.22), transparent 24px),
-    repeating-linear-gradient(90deg, transparent 0 168px, rgb(0 0 0 / 0.22) 168px 169px, rgb(255 255 255 / 0.08) 169px 170px, transparent 170px 180px);
+    /* raised panels with a brass bead, one every 130px */
+    url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='130' height='100' preserveAspectRatio='none' viewBox='0 0 130 100'><g fill='none' vector-effect='non-scaling-stroke'><rect x='6' y='2' width='118' height='96' stroke='black' stroke-opacity='.25'/><rect x='13' y='9' width='104' height='82' stroke='%23c99a50' stroke-opacity='.55'/></g></svg>");
+  background-repeat: no-repeat, no-repeat, repeat-x;
+  background-size: 100% 100%, 100% 100%, 130px calc(100% - 38px);
+  background-position: 0 0, 0 0, 50% 14px;
   transition: background-color 0.65s ease;
 }
 .rb-skirt {
@@ -1510,13 +1722,15 @@
   inset: 0;
   transform-origin: 50% 100%;
 }
-/* the hard left / right / bottom crops of the render never show: fade them out */
+/* The render's side crops are almost entirely hidden behind the laptop and the desk, so no wide fade is needed (it made
+   his jacket look ghostly on the light wall). The last visible bit of the sleeve is rounded off like an elbow. */
 .avatar-mask {
   position: absolute;
   inset: 0;
-  -webkit-mask-image: linear-gradient(to bottom, #000 90%, transparent 100%), linear-gradient(to right, transparent 0, #000 11%, #000 89%, transparent 100%);
+  clip-path: polygon(0 0, 100% 0, 100% 66%, 97.6% 71.5%, 98.3% 73.2%, 98.7% 75%, 98.7% 76.8%, 98.4% 78.6%, 97.8% 80.4%, 96.9% 82.4%, 95% 86%, 90% 100%, 0 100%);
+  -webkit-mask-image: linear-gradient(to bottom, #000 90%, transparent 100%), linear-gradient(to right, transparent 0, #000 1.5%);
   -webkit-mask-composite: source-in;
-  mask-image: linear-gradient(to bottom, #000 90%, transparent 100%), linear-gradient(to right, transparent 0, #000 11%, #000 89%, transparent 100%);
+  mask-image: linear-gradient(to bottom, #000 90%, transparent 100%), linear-gradient(to right, transparent 0, #000 1.5%);
   mask-composite: intersect;
 }
 .avatar-img {
@@ -1543,13 +1757,13 @@
   transition: opacity 0.65s ease;
   background: radial-gradient(ellipse 85% 75% at 102% 28%, rgb(255 205 140 / 0.62), rgb(255 190 120 / 0.26) 46%, transparent 76%);
 }
-:root[data-theme='light'] .avatar-cone {
-  opacity: 1;
+:root[data-theme='dark'] .avatar-cone {
+  opacity: 0.6;
 }
 .avatar-rim {
   position: absolute;
   inset: 0;
-  opacity: 0.75;
+  opacity: 0.4;
   transition: opacity 0.65s ease;
   background:
     linear-gradient(270deg, rgb(150 200 255 / 0.4), transparent 17%),
@@ -1644,32 +1858,119 @@
   position: absolute;
   left: auto;
   right: 8px;
-  width: 160px;
+  width: max-content;
+  max-width: 172px;
   /* starts just under the brass edge of the desk, on the front panel */
-  top: calc(100% + var(--deskTop) / 2 - var(--lampw) * 0.128 + 6px);
+  top: calc(100% + var(--deskTop) / 2 - var(--lampw) * 0.128 + 5px);
   margin: 0;
   text-align: center;
   text-wrap: balance;
-  font-size: 0.75rem; /* 12px: readable on phones */
-  font-weight: 700;
-  line-height: 1.25;
-  color: #f3dfae; /* sits on the walnut desk front, so a fixed light tone in both themes */
-  text-shadow: 0 1px 2px rgb(0 0 0 / 0.75);
+  font-size: 0.72rem;
+  font-weight: 800;
+  line-height: 1.2;
+  /* an engraved brass plaque screwed on the desk front, like the name plates on the doors */
+  padding: 2px 13px;
+  color: #2a1c08;
+  text-shadow: 0 1px 0 rgb(255 236 190 / 0.7);
+  border-radius: 3px;
+  background:
+    radial-gradient(circle at 35% 30%, #fbe9bd 0 28%, #7d5b22 75%) 4px 50% / 4px 4px no-repeat,
+    radial-gradient(circle at 35% 30%, #fbe9bd 0 28%, #7d5b22 75%) calc(100% - 4px) 50% / 4px 4px no-repeat,
+    linear-gradient(180deg, #f1dba6, #d8b570 45%, #c2954f);
+  box-shadow:
+    inset 1px 1px 0 rgb(255 255 255 / 0.5),
+    inset -1px -1px 0 rgb(0 0 0 / 0.3),
+    0 2px 4px rgb(0 0 0 / 0.5);
+}
+/* warm light the lit lamp throws on the wall behind it (night only) */
+.lamp-halo {
+  position: absolute;
+  z-index: -1;
+  left: -45%;
+  right: -45%;
+  top: -30%;
+  bottom: 2%;
+  pointer-events: none;
+  background: radial-gradient(ellipse 50% 50% at 50% 55%, rgb(255 205 130 / 0.42), rgb(255 190 110 / 0.15) 48%, transparent 74%);
+  opacity: 0;
+  transition: opacity 0.65s ease;
+}
+:root[data-theme='dark'] .lamp-halo {
+  opacity: 1;
+}
+/* The bulb catches: a short flicker on arrival and each time the cord is pulled (the animation starts by itself when the
+   theme turns dark). No end keyframe: each layer lands on its own normal brightness. */
+:root[data-theme='dark'] .lamp-rig .lit,
+:root[data-theme='dark'] .lamp-halo,
+:root[data-theme='dark'] .desk-glow,
+:root[data-theme='dark'] .decor-warm {
+  animation: lamp-on 0.85s ease-out 0.12s backwards;
+}
+:root[data-theme='dark'] .avatar-cone {
+  animation: lamp-on-soft 0.85s ease-out 0.12s backwards;
+}
+@keyframes lamp-on {
+  0% {
+    opacity: 0;
+  }
+  20% {
+    opacity: 0.8;
+  }
+  32% {
+    opacity: 0.15;
+  }
+  55% {
+    opacity: 0.9;
+  }
+  68% {
+    opacity: 0.6;
+  }
+}
+@keyframes lamp-on-soft {
+  0% {
+    opacity: 0;
+  }
+  20% {
+    opacity: 0.48;
+  }
+  32% {
+    opacity: 0.09;
+  }
+  55% {
+    opacity: 0.54;
+  }
+  68% {
+    opacity: 0.36;
+  }
+}
+/* three quiet rings around the cord's knob, shortly after arrival: this is what you pull */
+.lamp-rig .handle::after {
+  content: '';
+  position: absolute;
+  inset: 8px;
+  border-radius: 50%;
+  border: 1.5px solid rgb(224 187 120 / 0.9);
+  opacity: 0;
+  pointer-events: none;
+  animation: ring 1.7s ease-out 3.2s 3;
+}
+@keyframes ring {
+  0% {
+    opacity: 0.9;
+    transform: scale(0.35);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.25);
+  }
 }
 @media (min-width: 1024px) {
   .lamp-hint {
-    left: 0;
-    right: 0;
-    width: auto;
-    font-size: 0.8rem;
-  }
-  .desk-top {
-    border-top-left-radius: 8px;
-  }
-  .desk-front {
-    box-shadow:
-      inset 2px 0 0 rgb(255 232 190 / 0.18),
-      inset 0 2px 3px rgb(0 0 0 / 0.35);
+    left: 50%;
+    right: auto;
+    max-width: 210px;
+    transform: translateX(-50%);
+    font-size: 0.7rem;
   }
 }
 
@@ -1753,7 +2054,7 @@
   height: calc(var(--deskB) * 0.8);
   background: linear-gradient(180deg, var(--desk-shadow), transparent);
 }
-/* warm pool from the lamp on the desk top (lamp on = light theme) */
+/* warm pool from the lamp on the desk top (lamp on = dark theme) */
 .desk-glow {
   position: absolute;
   right: 0;
@@ -1764,7 +2065,7 @@
   transition: opacity 0.65s ease;
   background: radial-gradient(ellipse 60% 120% at 62% 40%, rgb(255 214 150 / 0.55), transparent 72%);
 }
-:root[data-theme='light'] .desk-glow {
+:root[data-theme='dark'] .desk-glow {
   opacity: 1;
 }
 /* props stand on the desk top. The zone has the avatar's box, so every size here is a share of the avatar. */
@@ -1822,6 +2123,85 @@
   width: 12%;
   bottom: calc(var(--deskTop) * 0.06);
 }
+/* two wisps of steam above the mug (they stay below his hand) */
+.prop-zone > .prop-steam {
+  left: 60.4%;
+  bottom: calc(var(--A) * 0.076);
+  width: 5.6%;
+  height: calc(var(--A) * 0.1);
+}
+.prop-steam i {
+  position: absolute;
+  inset: 0;
+  background: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 36' preserveAspectRatio='none'><defs><linearGradient id='g' x1='0' y1='0' x2='0' y2='1'><stop offset='0' stop-color='white' stop-opacity='0'/><stop offset='.55' stop-color='white' stop-opacity='.75'/><stop offset='1' stop-color='white' stop-opacity='0'/></linearGradient></defs><path d='M9 36 C3 28 15 22 9 14 C5 8 12 4 10 0' fill='none' stroke='url(%23g)' stroke-width='2.6' stroke-linecap='round'/></svg>") center / 100% 100% no-repeat;
+  opacity: 0;
+  animation: steam 5s ease-in-out infinite;
+}
+.prop-steam i + i {
+  left: 34%;
+  animation-delay: -2.5s;
+}
+@keyframes steam {
+  0% {
+    opacity: 0;
+    transform: translateY(22%) scale(0.8, 0.7);
+  }
+  40% {
+    opacity: 0.5;
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-14%) scale(1.25, 1.1);
+  }
+}
+/* a sheen crosses the lid now and then, and the monogram's backlight breathes */
+.lap-sheen {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  clip-path: polygon(6.9% 6.4%, 93.1% 6.4%, 95.8% 91.6%, 4.2% 91.6%);
+}
+.lap-sheen i {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 26%;
+  background: linear-gradient(100deg, transparent, rgb(255 255 255 / 0.34) 50%, transparent);
+  transform: translateX(-130%);
+  animation: sheen 11s ease-in-out 2.2s infinite;
+}
+@keyframes sheen {
+  0% {
+    transform: translateX(-130%);
+  }
+  14%,
+  100% {
+    transform: translateX(430%);
+  }
+}
+.lap-breathe {
+  position: absolute;
+  left: 50%;
+  top: 49%;
+  width: 34%;
+  aspect-ratio: 1;
+  transform: translate(-50%, -50%);
+  background: radial-gradient(circle, rgb(255 222 150 / 0.5), rgb(255 213 138 / 0.14) 45%, transparent 68%);
+  animation: breathe 5.5s ease-in-out infinite alternate;
+}
+/* by day the backlight is only a hint */
+:root[data-theme='light'] .lap-breathe {
+  background: radial-gradient(circle, rgb(255 222 150 / 0.24), rgb(255 213 138 / 0.07) 45%, transparent 68%);
+}
+@keyframes breathe {
+  from {
+    opacity: 0.1;
+  }
+  to {
+    opacity: 0.85;
+  }
+}
 @media (max-width: 479px) {
   .prop-phone {
     display: none;
@@ -1850,7 +2230,7 @@
   }
 }
 
-/* ---------- laptop lighting: cool screen rim in the dark, warm lamp highlight with the lamp on ---------- */
+/* ---------- laptop lighting: at night a cool screen rim + a warm lamp highlight; plain daylight in the light theme ---------- */
 .lap-pool-cool,
 .lap-halo,
 .lap-cool,
@@ -1889,7 +2269,7 @@
   --win-frame: #3a2a1d;
   --lights: 1;
   --moon: 1;
-  --decor-o: 0.62;
+  --decor-o: 0.8;
 }
 :root[data-theme='light'] {
   --sky-a: #a9cde8;
@@ -1922,6 +2302,93 @@
 }
 .decor .d-diploma {
   display: none;
+}
+.decor .d-window {
+  position: absolute;
+}
+.decor .d-window svg {
+  position: static;
+  width: 100%;
+}
+/* the sky is alive: stars twinkle and a shooting star passes at night, two clouds drift by day */
+.sky-fx {
+  position: absolute;
+  inset: 0;
+  opacity: var(--moon);
+  transition: opacity 0.65s ease;
+}
+.tw {
+  position: absolute;
+  width: 3px;
+  height: 3px;
+  margin: -1.5px 0 0 -1.5px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 0 5px 1px rgb(210 222 255 / 0.75);
+  animation: twinkle 4.6s ease-in-out infinite;
+}
+@keyframes twinkle {
+  0%,
+  100% {
+    opacity: 0;
+    transform: scale(0.5);
+  }
+  50% {
+    opacity: 1;
+    transform: none;
+  }
+}
+.pane {
+  position: absolute;
+  left: 8.4%;
+  top: 6.8%;
+  width: 40%;
+  height: 40%;
+  overflow: hidden;
+}
+.shoot {
+  position: absolute;
+  left: 0;
+  top: 6%;
+  width: 46%;
+  height: 1.5px;
+  border-radius: 2px;
+  background: linear-gradient(90deg, transparent, #fff);
+  opacity: 0;
+  animation: shoot 13s linear 5s infinite;
+}
+@keyframes shoot {
+  0% {
+    opacity: 0;
+    transform: rotate(28deg) translateX(-110%);
+  }
+  1.5% {
+    opacity: 1;
+  }
+  6%,
+  100% {
+    opacity: 0;
+    transform: rotate(28deg) translateX(260%);
+  }
+}
+.clouds {
+  opacity: calc(0.85 * (1 - var(--moon)));
+  transition: opacity 0.65s ease;
+}
+.cloud-b {
+  opacity: 0.75;
+}
+/* day only; steps(): the little window is redrawn about 4 times a second, not 60 */
+:root[data-theme='light'] .cloud {
+  animation: drift 46s steps(180) -12s infinite;
+}
+:root[data-theme='light'] .cloud-b {
+  animation: drift 68s steps(260) -44s infinite;
+}
+@keyframes drift {
+  to {
+    transform: translateX(160px);
+  }
 }
 /* phone: the night window hangs on the wall at the left, above the shoulder; the shelf is on the right */
 .decor .d-window {
@@ -1969,7 +2436,7 @@
   opacity: var(--lights);
   transition: opacity 0.65s ease;
 }
-/* warm light from the lamp across the decor when the theme is light */
+/* warm light from the lamp across the decor at night */
 .decor-warm {
   position: absolute;
   inset: 0;
@@ -1977,7 +2444,7 @@
   transition: opacity 0.65s ease;
   background: radial-gradient(70% 90% at 84% 12%, rgb(255 214 150 / 0.35), transparent 70%);
 }
-:root[data-theme='light'] .decor-warm {
+:root[data-theme='dark'] .decor-warm {
   opacity: 1;
 }
 /* the diploma needs room above the name: only from 1180px up, and it shrinks with the width */
@@ -2016,7 +2483,7 @@
   opacity: 0.3;
   transition: opacity 0.65s ease;
 }
-:root[data-theme='light'] .dust {
+:root[data-theme='dark'] .dust {
   opacity: 1;
 }
 .dust i {
@@ -2052,16 +2519,28 @@ html {
   scroll-behavior: smooth;
 }
 .chev {
+  border: 1px solid rgb(199 149 81 / 0.45);
+  transition:
+    border-color 0.3s ease,
+    background-color 0.3s ease;
+}
+.chev svg {
   animation: bob 1.8s ease-in-out infinite;
+}
+@media (hover: hover) {
+  .chev:hover {
+    border-color: rgb(199 149 81 / 0.95);
+    background-color: rgb(199 149 81 / 0.12);
+  }
 }
 @keyframes bob {
   0%,
   100% {
-    transform: translateY(0);
+    transform: translateY(-2px);
     opacity: 0.75;
   }
   50% {
-    transform: translateY(7px);
+    transform: translateY(3px);
     opacity: 1;
   }
 }
@@ -2070,8 +2549,28 @@ html {
     scroll-behavior: auto;
   }
   .avatar-tilt,
-  .chev {
+  .chev svg,
+  .swap,
+  .colon,
+  .lap-sheen i,
+  .prop-steam i,
+  .shoot,
+  :root[data-theme='light'] .cloud,
+  .lamp-rig .handle::after,
+  :root[data-theme='dark'] .lamp-rig .lit,
+  :root[data-theme='dark'] .lamp-halo,
+  :root[data-theme='dark'] .desk-glow,
+  :root[data-theme='dark'] .decor-warm,
+  :root[data-theme='dark'] .avatar-cone {
     animation: none;
+  }
+  .tw,
+  .lap-breathe {
+    animation: none;
+    opacity: 0.4;
+  }
+  .lang-thumb {
+    transition: none;
   }
   .dust i {
     animation: none;
@@ -2098,4 +2597,47 @@ html {
   /* backwards only: no lingering stacking context once finished */
   animation: rise 0.7s cubic-bezier(0.22, 1, 0.36, 1) backwards;
   animation-delay: calc(var(--i, 0) * 60ms + 60ms);
+}
+
+/* ---------- 404: one closed door in the same hall (app/not-found.tsx, a .scene with a single door) ---------- */
+.nf {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: 100vh;
+  min-height: 100dvh;
+  padding: 64px 24px 40px;
+  overflow: hidden;
+  text-align: center;
+}
+.nf .door-slot {
+  display: block;
+  flex: none;
+  width: min(44vw, 190px);
+  margin-bottom: var(--fh);
+  --rw: 100%; /* one door, in the middle of the wall */
+  --bc: #d4a568;
+}
+.nf > :not(.door-slot):not(svg) {
+  position: relative;
+  z-index: 2;
+}
+/* the floor in front of the door: the words stand on it */
+.nf-floor {
+  position: absolute;
+  z-index: 0;
+  top: calc(100% + var(--fh) - 1px);
+  left: -50vw;
+  right: -50vw;
+  height: 100vh;
+  background: linear-gradient(180deg, var(--hall-end), rgb(var(--base)) 60px);
+}
+@media (hover: hover) {
+  .nf .door-link:hover .leaf {
+    transform: rotateY(-62deg);
+  }
+  .nf .door-link:hover .leaf-shade {
+    opacity: 0.4;
+  }
 }

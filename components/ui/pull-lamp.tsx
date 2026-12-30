@@ -32,7 +32,7 @@
 import { useEffect, useId, useRef } from "react";
 
 export interface PullLampProps {
-  /** Whether the lamp starts in the "on" (light theme) state. Matches the original's boolean `on` attribute. */
+  /** Whether the lamp starts in the "on" (lit) state. This site lights it in the dark theme. Matches the original's boolean `on` attribute. */
   on?: boolean;
   /** Fired when the user drags, taps, or keyboard-activates the lamp. Mirrors the original's `themechange` CustomEvent. */
   onThemeChange?: (theme: "light" | "dark") => void;
@@ -94,7 +94,7 @@ export default function PullLamp({
     btn.setAttribute("aria-pressed", String(onNow));
     btn.setAttribute(
       "aria-label",
-      onNow ? "Switch to dark theme" : "Switch to light theme",
+      onNow ? "Turn the lamp off (day)" : "Turn the lamp on (night)",
     );
   }
 
@@ -261,7 +261,7 @@ export default function PullLamp({
       style={style}
     >
       <style>{`
-.pull-lamp-${uid}{display:block;width:100%;aspect-ratio:480/560;--light:0;isolation:isolate}
+.pull-lamp-${uid}{display:block;width:100%;aspect-ratio:480/560;--light:${on ? 1 : 0};isolation:isolate}
 .pull-lamp-${uid} *{box-sizing:border-box}
 .pull-lamp-${uid} svg{display:block;width:100%;height:100%;overflow:visible}
 .pull-lamp-${uid} .art{position:relative;width:100%;height:100%}
@@ -471,7 +471,7 @@ export default function PullLamp({
           ref={buttonRef}
           className="handle"
           type="button"
-          aria-label={on ? "Switch to dark theme" : "Switch to light theme"}
+          aria-label={on ? "Turn the lamp off (day)" : "Turn the lamp on (night)"}
           aria-pressed={on}
         />
         <span className="hint">

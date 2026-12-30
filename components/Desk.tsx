@@ -4,7 +4,7 @@ import Laptop from '@/components/Laptop'
  * The walnut desk in front of the bust (CSS/SVG only). Static: the tilt moves the avatar, never the desk.
  * Props stand in a "zone" that has exactly the avatar's box (same column on desktop, same width on phone),
  * so their sizes and positions are percentages of the avatar and can never drift onto the text column.
- * Lighting classes: .m-warm shows with the lamp on (light theme), .m-cool with it off (dark theme).
+ * Lighting classes: .m-warm shows with the lamp on (dark theme), .m-cool is the laptop screen's glow (dark theme, weaker).
  */
 export default function Desk({ className = '' }: { className?: string }) {
   return (
@@ -29,6 +29,12 @@ export default function Desk({ className = '' }: { className?: string }) {
               <ellipse cx="14" cy="7" rx="11" ry="2.6" fill="#1b2a24" />
               <ellipse cx="14" cy="7.4" rx="9" ry="1.8" fill="#4a2e1d" />
             </svg>
+
+            {/* the coffee is hot */}
+            <span className="prop-steam">
+              <i />
+              <i />
+            </span>
 
             {/* closed notebook */}
             <svg viewBox="0 0 60 24" className="prop-book">

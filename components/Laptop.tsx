@@ -1,8 +1,9 @@
 /**
  * A laptop seen from BEHIND: the lid back faces the visitor, the screen faces him (he sits behind the desk).
- * Pure SVG, drawn once, never animated. Lighting follows the theme through CSS variables (see globals.css):
- *   dark  (--lampOff = 1): cool blue-green rim from the screen behind the lid, faint cool reflection
- *   light (--lampOn  = 1): warm highlight from the lamp side (right)
+ * Pure SVG, drawn once. The two moving details (a sheen crossing the lid, the monogram's glow breathing) are separate
+ * HTML layers on top, so the filtered SVG is never repainted. Lighting follows the theme through CSS variables (see globals.css):
+ *   dark  (lamp on): soft cool rim from the screen behind the lid + warm highlight from the lamp side (right)
+ *   light (lamp off): plain daylight
  * The viewBox ends exactly at the rubber feet (y = 198), so the bottom of the SVG is the contact line on the desk.
  */
 const LID = 'M19.6 20 Q20 12 28 12 L292 12 Q300 12 300.4 20 L307.8 177 Q308 182 303 182 L17 182 Q12 182 12.2 177 Z'
@@ -159,6 +160,10 @@ export default function Laptop() {
         <path d={LID} fill="none" stroke="#000" strokeOpacity=".45" strokeWidth=".9" />
         <path className="lap-cool" d={LID} fill="none" stroke="#8ff5e0" strokeOpacity=".42" strokeWidth="1.2" />
       </svg>
+      <span className="lap-breathe" />
+      <span className="lap-sheen">
+        <i />
+      </span>
     </div>
   )
 }
