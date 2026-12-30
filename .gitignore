@@ -34,6 +34,5 @@ yarn-error.log*
 *.tsbuildinfo
 next-env.d.ts
 
-
-
-
+# uncleaned originals (private numbers, e-mails)
+/source-images/private/

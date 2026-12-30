@@ -1,9 +1,9 @@
 """Door previews: source-images/links-screens/*  ->  public/images/links-screens/*.webp
 
 Every preview is a PORTRAIT 360x800 image: the doorway is about 0.45 wide / tall, so it fits exactly.
-  - phone screenshots (facebook, github, instagram, linkedin, portfolio): at their real size, slid to the right
+  - phone screenshots (whatsapp, call, facebook, github, instagram, linkedin, portfolio): at their real size, slid to the right
     so the left part (profile photo + name) is not hidden behind the open door leaf
-  - cards (telegram, whatsapp, call): his own designed picture; only its middle part is used, slid right of the open door leaf
+  - card (telegram): the QR card on its soft backdrop, scaled to fit beside the open door leaf
   - icon (gmail): the icon on a portrait backdrop, just clear of the open door leaf
 
 To change a picture: put the new file in source-images/links-screens/ with the same name
@@ -11,6 +11,8 @@ To change a picture: put the new file in source-images/links-screens/ with the s
     python3 scripts/optimize-link-screens.py
 Requires Pillow + numpy. Each file stays under about 40KB. The folder public/images/links-screens/ is
 emptied first, so only the WebP files get published (never put your originals there).
+call.jpg is a cleaned contact screenshot: the site and the repo are public, so it shows only the public number
+(no second number, no private e-mails). Uncleaned originals go in source-images/private/ (ignored by git).
 """
 from PIL import Image, ImageDraw, ImageFilter, ImageOps
 import numpy as np
@@ -24,10 +26,11 @@ CENTER_X, CENTER_Y = 0.56, 0.40  # where the icon sits (fractions of the preview
 ICON_W = 220  # width of the icon itself, in preview pixels (the open door leaf hides at most the outer ~6%)
 SHIFT = int(W * 0.27)  # the open door leaf hides the left ~27% of the doorway: screenshots slide right by this much
 
-SCREENS = ["facebook", "github", "instagram", "linkedin", "portfolio"]
+SCREENS = ["whatsapp", "call", "facebook", "github", "instagram", "linkedin", "portfolio"]
+FIT = {"call": (0.9, 78)}  # screenshots that need more room: name -> (scale, slide in px) instead of (1, SHIFT)
 ICONS = ["gmail"]
-# designed cards (about square, content in the middle): name -> (content box x0, y0, x1, y1 in the source picture, scale)
-CARDS = {"telegram": ((380, 335, 855, 965), 0.5), "whatsapp": ((325, 250, 925, 905), 0.41), "call": ((210, 375, 865, 1025), 0.38)}
+# designed cards: name -> (content box x0, y0, x1, y1 in the source picture, scale)
+CARDS = {"telegram": ((94, 357, 627, 923), 0.45)}
 CARD_X, CARD_Y = 0.60, 0.42  # where the middle of the card content sits (fractions of the preview), clear of the open leaf
 
 
@@ -72,27 +75,28 @@ def screen(name):
     im = ImageOps.exif_transpose(Image.open(find(name))).convert("RGB")
     full = ImageOps.fit(im, (W, H), Image.LANCZOS, centering=(0.5, 0.0))
     canvas = blurred_cover(full, blur=10, dark=0.6)
-    canvas.paste(full.crop((0, 0, W - SHIFT, H)), (SHIFT, 0))
+    scale, shift = FIT.get(name, (1, SHIFT))
+    if scale != 1:
+        full = full.resize((round(W * scale), round(H * scale)), Image.LANCZOS)
+        last = full.crop((0, full.height - 1, full.width, full.height))
+        canvas.paste(last.resize((full.width, H - full.height)), (shift, full.height))  # its bottom row continues to the floor
+    canvas.paste(full, (shift, 0))
     return canvas
 
 
 def card(name):
-    """A designed card (dark picture, content in the middle). The content is scaled down so all of it fits the part of
-    the doorway the open leaf does not hide; the rest of the picture is a blurred copy of itself, so it has no edges."""
+    """A designed card (QR code on a soft backdrop). The content is scaled down so all of it fits the part of the doorway
+    the open leaf does not hide; the picture's own left edge column, stretched, is the backdrop, so there is no seam."""
     (x0, y0, x1, y1), scale = CARDS[name]
     im = ImageOps.exif_transpose(Image.open(find(name))).convert("RGB")
-    canvas = blurred_cover(im, blur=24, dark=0.45)
+    canvas = im.crop((0, 0, 8, im.height)).resize((W, H), Image.LANCZOS).filter(ImageFilter.GaussianBlur(6))
     big = im.resize((round(im.width * scale), round(im.height * scale)), Image.LANCZOS)
     ox = round(CARD_X * W - (x0 + x1) / 2 * scale)
     oy = round(CARD_Y * H - (y0 + y1) / 2 * scale)
-    f = 90  # soft top / bottom edge where the card ends
-    mask = Image.new("L", big.size, 255)
-    d = ImageDraw.Draw(mask)
-    for i in range(f):
-        v = int(255 * i / f)
-        d.line([(0, i), (big.width, i)], fill=v)
-        d.line([(0, big.height - 1 - i), (big.width, big.height - 1 - i)], fill=v)
-    canvas.paste(big, (ox, oy), mask)
+    fx, fy = round(x0 * scale * 0.9), 90  # soft edges where the picture ends (never over the card itself)
+    ramp = lambda n, f: np.clip(np.minimum(np.arange(n), n - 1 - np.arange(n)) / f, 0, 1)
+    mask = np.outer(ramp(big.height, fy), ramp(big.width, fx)) * 255
+    canvas.paste(big, (ox, oy), Image.fromarray(mask.astype("uint8")))
     return canvas
 
 
@@ -138,9 +142,7 @@ if __name__ == "__main__":
         old.unlink()  # publish only the WebP files
     jobs = {n: (lambda n=n: screen(n)) for n in SCREENS}
     jobs["gmail"] = lambda: icon_on_white("gmail")
-    jobs["call"] = lambda: card("call")
     jobs["telegram"] = lambda: card("telegram")
-    jobs["whatsapp"] = lambda: card("whatsapp")
     for name in SCREENS + ICONS + list(CARDS):
         path = out / f"{name}.webp"
         q = save_webp(jobs[name](), path)
